@@ -8,7 +8,10 @@ export const app: FirebaseApp =
 
 export const auth: Auth = getAuth(app);
 
-export const db: Firestore = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+const firestoreDatabaseId = (firebaseConfig as { firestoreDatabaseId?: string }).firestoreDatabaseId;
+export const db: Firestore = firestoreDatabaseId
+  ? getFirestore(app, firestoreDatabaseId)
+  : getFirestore(app);
 
 export enum OperationType {
   CREATE = 'create',

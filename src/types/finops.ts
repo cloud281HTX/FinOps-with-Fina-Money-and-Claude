@@ -7,6 +7,7 @@ export type PortalTab =
   | 'contractors'
   | 'audit-log'
   | 'gmail'
+  | 'workspace'
   | 'assistant'
   | 'smart-match'
   | 'csv-import'

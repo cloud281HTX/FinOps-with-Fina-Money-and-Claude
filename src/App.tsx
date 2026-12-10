@@ -9,6 +9,7 @@ import { InvoicesCollectionsView } from './components/InvoicesCollectionsView';
 import { ContractorTaxView } from './components/ContractorTaxView';
 import { AuditLogView } from './components/AuditLogView';
 import { GmailMailroomView } from './components/GmailMailroomView';
+import { WorkspaceHubView } from './components/WorkspaceHubView';
 import { GeminiChatbotView } from './components/GeminiChatbotView';
 import { SmartSearchView } from './components/SmartSearchView';
 import { AccountingCsvImportView } from './components/AccountingCsvImportView';
@@ -49,6 +50,7 @@ const PortalRouter: React.FC = () => {
           {activeTab === 'contractors' && <ContractorTaxView />}
           {activeTab === 'audit-log' && <AuditLogView />}
           {activeTab === 'gmail' && <GmailMailroomView />}
+          {activeTab === 'workspace' && <WorkspaceHubView />}
           {activeTab === 'assistant' && <GeminiChatbotView />}
           {activeTab === 'smart-match' && <SmartSearchView />}
           {activeTab === 'csv-import' && <AccountingCsvImportView />}

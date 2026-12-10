@@ -454,32 +454,43 @@ export const ApprovalQueueView: React.FC = () => {
                   <button
                     type="button"
                     onClick={async () => {
-                      if (needsAuth) {
-                        await signInWithGoogle();
-                        return;
-                      }
-                      const res = await confirmAndSendEmail({
-                        to: selectedRequest.billingEmail,
-                        subject: `Approved Invoice ${feedback.invoiceId} — ${selectedRequest.clientName}`,
-                        body: [
-                          `Project: ${selectedRequest.id}`,
-                          `Client: ${selectedRequest.clientName}`,
-                          `Billable Total: ${formatCurrency(selectedBillable)}`,
-                          `Net Gross Margin: ${formatCurrency(selectedMargin)} (${selectedMarginPct}%)`,
-                          '',
-                          'Synced to Fina Money.',
-                        ].join('\n'),
-                        actionSummary: `Send approved invoice summary (${feedback.invoiceId}) to ${selectedRequest.billingEmail} via Gmail.`,
-                      });
-                      if (res) {
-                        setFeedback((prev) =>
-                          prev
-                            ? {
-                                ...prev,
-                                message: `${prev.message} Email dispatched via Gmail (${res.id}).`,
-                              }
-                            : prev
-                        );
+                      try {
+                        if (needsAuth) {
+                          await signInWithGoogle();
+                          return;
+                        }
+                        const res = await confirmAndSendEmail({
+                          to: selectedRequest.billingEmail,
+                          subject: `Approved Invoice ${feedback.invoiceId} — ${selectedRequest.clientName}`,
+                          body: [
+                            `Project: ${selectedRequest.id}`,
+                            `Client: ${selectedRequest.clientName}`,
+                            `Billable Total: ${formatCurrency(selectedBillable)}`,
+                            `Net Gross Margin: ${formatCurrency(selectedMargin)} (${selectedMarginPct}%)`,
+                            '',
+                            'Synced to Fina Money.',
+                          ].join('\n'),
+                          actionSummary: `Send approved invoice summary (${feedback.invoiceId}) to ${selectedRequest.billingEmail} via Gmail.`,
+                        });
+                        if (res) {
+                          setFeedback((prev) =>
+                            prev
+                              ? {
+                                  ...prev,
+                                  message: `${prev.message} Email dispatched via Gmail (${res.id}).`,
+                                }
+                              : prev
+                          );
+                        }
+                      } catch (err) {
+                        setFeedback((prev) => ({
+                          tone: 'error',
+                          invoiceId: prev?.invoiceId,
+                          message:
+                            err instanceof Error
+                              ? err.message
+                              : 'Unable to send invoice email via Gmail.',
+                        }));
                       }
                     }}
                     className="inline-flex items-center gap-1 underline font-semibold hover:opacity-80 cursor-pointer"

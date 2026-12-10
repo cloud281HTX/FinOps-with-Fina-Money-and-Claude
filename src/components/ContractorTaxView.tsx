@@ -1,13 +1,17 @@
 import React, { useRef, useState } from 'react';
 import { formatCurrency, useFinOps } from '../context/FinOpsContext';
+import { useGmail } from '../context/GmailContext';
 import type { Contractor } from '../types/finops';
 
 type ContractorFilter = 'all' | '1099' | 'foreign' | 'missing';
 
 export const ContractorTaxView: React.FC = () => {
   const { contractors, missingTaxCount, uploadContractorTaxForm } = useFinOps();
+  const { needsAuth, confirmAndCreateContact } = useGmail();
   const [filter, setFilter] = useState<ContractorFilter>('all');
   const [bannerMsg, setBannerMsg] = useState<string | null>(null);
+  const [contactSyncError, setContactSyncError] = useState<string | null>(null);
+  const [syncingContactId, setSyncingContactId] = useState<string | null>(null);
   const [viewContractor, setViewContractor] = useState<Contractor | null>(null);
   const [uploadTargetId, setUploadTargetId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -61,6 +65,32 @@ export const ContractorTaxView: React.FC = () => {
         contractor.pendingPayout
       )}) released in Fina Money.`
     );
+  };
+
+  const handleSyncToGoogleContacts = async (contractor: Contractor) => {
+    setSyncingContactId(contractor.id);
+    setContactSyncError(null);
+    try {
+      const parts = contractor.name.trim().split(/\s+/);
+      const givenName = parts[0] || contractor.name;
+      const familyName = parts.slice(1).join(' ');
+      const created = await confirmAndCreateContact({
+        givenName,
+        familyName,
+        email: contractor.email,
+        organization: 'FinOps Portal Contractor',
+        title: contractor.classification,
+      });
+      if (created) {
+        setBannerMsg(`Synced ${contractor.name} to Google Contacts.`);
+      }
+    } catch (err) {
+      setContactSyncError(
+        err instanceof Error ? err.message : 'Failed to sync contractor to Google Contacts.'
+      );
+    } finally {
+      setSyncingContactId(null);
+    }
   };
 
   const filterButtons: Array<{
@@ -177,6 +207,11 @@ export const ContractorTaxView: React.FC = () => {
             {bannerMsg}
           </div>
         )}
+        {contactSyncError && (
+          <div className="rounded px-3 py-1.5 bg-light-error-container text-light-on-error-container font-label text-label-md">
+            {contactSyncError}
+          </div>
+        )}
       </div>
 
       {/* Directory Table */}
@@ -263,36 +298,55 @@ export const ContractorTaxView: React.FC = () => {
                     {isMissing ? ' (Held)' : ''}
                   </td>
                   <td className="px-4 py-3.5 text-right whitespace-nowrap">
-                    {isMissing ? (
-                      <div className="inline-flex items-center gap-2">
+                    <div className="inline-flex items-center gap-2">
+                      {!needsAuth && (
                         <button
                           type="button"
-                          onClick={() => handleQuickVerify(contractor)}
-                          className="px-3 py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container whitespace-nowrap cursor-pointer"
-                        >
-                          Upload W-9
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleUploadClick(contractor)}
-                          title="Choose file from computer"
-                          aria-label="Choose W-9 file from computer"
-                          className="px-2 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low cursor-pointer"
+                          disabled={syncingContactId === contractor.id}
+                          onClick={() => handleSyncToGoogleContacts(contractor)}
+                          title="Save to Google Contacts"
+                          aria-label={`Save ${contractor.name} to Google Contacts`}
+                          className="px-2.5 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low disabled:opacity-50 font-label text-label-sm cursor-pointer inline-flex items-center gap-1"
                         >
                           <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                            upload_file
+                            person_add
+                          </span>
+                          <span>
+                            {syncingContactId === contractor.id ? 'Syncing...' : 'Contact'}
                           </span>
                         </button>
-                      </div>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => setViewContractor(contractor)}
-                        className="px-3 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-md text-light-on-surface hover:bg-light-surface-container-low whitespace-nowrap cursor-pointer"
-                      >
-                        {isUS ? 'View W-9' : 'View W-8BEN'}
-                      </button>
-                    )}
+                      )}
+                      {isMissing ? (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => handleQuickVerify(contractor)}
+                            className="px-3 py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container whitespace-nowrap cursor-pointer"
+                          >
+                            Upload W-9
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleUploadClick(contractor)}
+                            title="Choose file from computer"
+                            aria-label="Choose W-9 file from computer"
+                            className="px-2 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low cursor-pointer"
+                          >
+                            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                              upload_file
+                            </span>
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setViewContractor(contractor)}
+                          className="px-3 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-md text-light-on-surface hover:bg-light-surface-container-low whitespace-nowrap cursor-pointer"
+                        >
+                          {isUS ? 'View W-9' : 'View W-8BEN'}
+                        </button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               );

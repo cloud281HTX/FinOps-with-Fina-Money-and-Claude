@@ -23,6 +23,7 @@ export const WorkCompletionView: React.FC = () => {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [toast, setToast] = useState<{
+    tone?: 'success' | 'error';
     message: string;
     submittedProjectId?: string;
   } | null>(null);
@@ -48,7 +49,7 @@ export const WorkCompletionView: React.FC = () => {
   const selectedContractor =
     contractors.find((c) => c.id === draft.contractorId) || contractors[0];
 
-  const isTaxMissing = selectedContractor.taxStatus === 'W-9 Missing';
+  const isTaxMissing = selectedContractor?.taxStatus === 'W-9 Missing';
 
   const grandTotal = draft.lines.reduce((sum, line) => {
     const lineTotal =
@@ -276,12 +277,12 @@ export const WorkCompletionView: React.FC = () => {
                 <span
                   role="status"
                   className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-label text-label-md ${
-                    selectedContractor.classification === 'US 1099'
+                    selectedContractor?.classification === 'US 1099'
                       ? 'bg-info-container text-on-info-container'
                       : 'bg-light-surface-container text-light-on-surface-variant'
                   }`}
                 >
-                  {selectedContractor.classification}
+                  {selectedContractor?.classification || 'Unassigned'}
                 </span>
                 <span
                   role="status"
@@ -297,7 +298,7 @@ export const WorkCompletionView: React.FC = () => {
                   >
                     {isTaxMissing ? 'warning' : 'check_circle'}
                   </span>
-                  <span>{selectedContractor.taxStatus}</span>
+                  <span>{selectedContractor?.taxStatus || 'Pending'}</span>
                 </span>
               </div>
               <span
@@ -596,7 +597,13 @@ export const WorkCompletionView: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-4 pt-2 pb-4">
         <div className="min-h-8 flex items-center">
           {toast && (
-            <div className="inline-flex flex-wrap items-center gap-3 font-label text-label-md text-on-success-container bg-success-container px-3 py-1.5 rounded">
+            <div
+              className={`inline-flex flex-wrap items-center gap-3 font-label text-label-md px-3 py-1.5 rounded ${
+                toast.tone === 'error'
+                  ? 'bg-light-error-container text-light-on-error-container'
+                  : 'text-on-success-container bg-success-container'
+              }`}
+            >
               <span>{toast.message}</span>
               {toast.submittedProjectId && isAdmin && (
                 <button
@@ -705,7 +712,19 @@ export const WorkCompletionView: React.FC = () => {
                         <div className="inline-flex items-center gap-2">
                           <button
                             type="button"
-                            onClick={() => downloadInvoicePdf(linkedInvoice)}
+                            onClick={async () => {
+                              try {
+                                await downloadInvoicePdf(linkedInvoice);
+                              } catch (err) {
+                                setToast({
+                                  tone: 'error',
+                                  message:
+                                    err instanceof Error
+                                      ? err.message
+                                      : 'Failed to download invoice PDF.',
+                                });
+                              }
+                            }}
                             className="px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-sm text-light-primary hover:bg-light-surface-container-low cursor-pointer"
                           >
                             Download PDF

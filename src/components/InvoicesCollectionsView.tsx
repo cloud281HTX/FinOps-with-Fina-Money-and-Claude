@@ -17,6 +17,10 @@ const ALLOWED_PROOF_MIME_TYPES = new Set([
   'image/webp',
 ]);
 
+function isSafeHttpUrl(url?: string): url is string {
+  return Boolean(url && /^https?:\/\//i.test(url));
+}
+
 export const InvoicesCollectionsView: React.FC = () => {
   const {
     portalRole,
@@ -24,6 +28,7 @@ export const InvoicesCollectionsView: React.FC = () => {
     confirmInvoiceSent,
     markInvoicePaid,
     retryFinaSync,
+    getInvoicePdfBlob,
     downloadInvoicePdf,
     runCollectionsCronCheck,
   } = useFinOps();
@@ -33,6 +38,8 @@ export const InvoicesCollectionsView: React.FC = () => {
     signInWithGoogle,
     fetchMessages,
     confirmAndSendEmail,
+    confirmAndUploadDriveFile,
+    confirmAndCreateSpreadsheet,
   } = useGmail();
 
   const isAdmin = portalRole === 'admin';
@@ -42,6 +49,11 @@ export const InvoicesCollectionsView: React.FC = () => {
   const [cronResult, setCronResult] = useState<CollectionsCronSummary | null>(null);
   const [cronError, setCronError] = useState<string | null>(null);
   const [pdfError, setPdfError] = useState<string | null>(null);
+  const [workspaceBusy, setWorkspaceBusy] = useState(false);
+  const [workspaceStatus, setWorkspaceStatus] = useState<{
+    text: string;
+    url?: string;
+  } | null>(null);
 
   // Modal state for "Confirm Invoice Sent"
   const [confirmTarget, setConfirmTarget] = useState<InvoiceRecord | null>(null);
@@ -168,7 +180,7 @@ export const InvoicesCollectionsView: React.FC = () => {
           `Due Date: ${confirmTarget.dueDate}`,
           '',
           'Thank you,',
-          'FinOps Portal · Fina Money Billing',
+          'ai Book Keeper on Claude · Fina Money Billing',
         ].join('\n'),
         actionSummary: `Send invoice ${confirmTarget.id} (${formatCurrency(
           confirmTarget.amount
@@ -220,7 +232,7 @@ export const InvoicesCollectionsView: React.FC = () => {
           'Please reply to confirm payment scheduling.',
           '',
           'Best regards,',
-          'FinOps Portal Collections',
+          'ai Book Keeper on Claude Collections',
         ].join('\n'),
         actionSummary: `Send ${inv.collectionStage} collection reminder for ${inv.id} to ${inv.billingEmail} via Gmail.`,
       });
@@ -240,6 +252,82 @@ export const InvoicesCollectionsView: React.FC = () => {
       await downloadInvoicePdf(inv);
     } catch (err) {
       setPdfError(err instanceof Error ? err.message : 'PDF download failed.');
+    }
+  };
+
+  const handleSavePdfToDrive = async (inv: InvoiceRecord) => {
+    setPdfError(null);
+    setGmailError(null);
+    setWorkspaceBusy(true);
+    try {
+      const pdfBlob = await getInvoicePdfBlob(inv);
+      const fileName = inv.pdfFileName || `${inv.id}.pdf`;
+      const uploaded = await confirmAndUploadDriveFile({
+        name: fileName,
+        mimeType: 'application/pdf',
+        blob: pdfBlob,
+        actionSummary: `Upload invoice PDF "${fileName}" (${formatCurrency(inv.amount)} for ${inv.clientName}) to your Google Drive.`,
+      });
+      if (uploaded) {
+        setWorkspaceStatus({
+          text: `Saved "${uploaded.name}" to Google Drive.`,
+          url: uploaded.webViewLink,
+        });
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to save PDF to Google Drive.';
+      setPdfError(msg);
+      setGmailError(msg);
+    } finally {
+      setWorkspaceBusy(false);
+    }
+  };
+
+  const handleExportFilteredToSheets = async () => {
+    setPdfError(null);
+    setWorkspaceBusy(true);
+    try {
+      const rows = [
+        [
+          'Invoice ID',
+          'Project Ref',
+          'Client Name',
+          'Billing Email',
+          'Due Date',
+          'Client Total',
+          'Status',
+          'Collection Stage',
+          'Fina Sync',
+        ],
+        ...filteredInvoices.map((inv) => [
+          inv.id,
+          inv.projectId,
+          inv.clientName,
+          inv.billingEmail,
+          inv.dueDate,
+          inv.amount.toFixed(2),
+          inv.status,
+          inv.collectionStage,
+          inv.finaSyncStatus || 'synced',
+        ]),
+      ];
+      const title = `FinOps Invoices (${filter === 'all' ? 'All' : filter})`;
+      const created = await confirmAndCreateSpreadsheet({
+        title,
+        sheetTitle: 'Invoices',
+        rows,
+        actionSummary: `Create Google Sheet "${title}" with ${filteredInvoices.length} invoice row(s).`,
+      });
+      if (created) {
+        setWorkspaceStatus({
+          text: `Exported ${filteredInvoices.length} invoice(s) to Google Sheet "${title}".`,
+          url: created.spreadsheetUrl,
+        });
+      }
+    } catch (err) {
+      setPdfError(err instanceof Error ? err.message : 'Failed to export invoices to Google Sheets.');
+    } finally {
+      setWorkspaceBusy(false);
     }
   };
 
@@ -335,22 +423,62 @@ export const InvoicesCollectionsView: React.FC = () => {
             Upload sent-email proof or dispatch via Gmail to unlock automated collection reminders (upcoming_3d, due_today, overdue_7d, overdue_15d).
           </p>
         </div>
-        {isAdmin && (
-          <button
-            type="button"
-            disabled={cronRunning}
-            onClick={handleRunCron}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container disabled:opacity-50 font-label text-label-md cursor-pointer"
-          >
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-              schedule_send
-            </span>
-            <span>
-              {cronRunning ? 'Running Collections Cron...' : 'Run Daily Collections Check'}
-            </span>
-          </button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {!needsAuth && (
+            <button
+              type="button"
+              disabled={workspaceBusy || filteredInvoices.length === 0}
+              onClick={handleExportFilteredToSheets}
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low disabled:opacity-50 font-label text-label-md cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                table_view
+              </span>
+              <span>Export to Sheets</span>
+            </button>
+          )}
+          {isAdmin && (
+            <button
+              type="button"
+              disabled={cronRunning}
+              onClick={handleRunCron}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container disabled:opacity-50 font-label text-label-md cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                schedule_send
+              </span>
+              <span>
+                {cronRunning ? 'Running Collections Cron...' : 'Run Daily Collections Check'}
+              </span>
+            </button>
+          )}
+        </div>
       </div>
+
+      {workspaceStatus && (
+        <div className="rounded-md border border-light-outline-variant bg-success-container text-on-success-container px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 font-body text-body-sm">
+          <span>{workspaceStatus.text}</span>
+          <div className="flex items-center gap-3">
+            {isSafeHttpUrl(workspaceStatus.url) && (
+              <a
+                href={workspaceStatus.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-label text-label-md underline"
+              >
+                Open in Google
+              </a>
+            )}
+            <button
+              type="button"
+              onClick={() => setWorkspaceStatus(null)}
+              className="font-label text-label-sm underline cursor-pointer"
+            >
+              Dismiss
+            </button>
+          </div>
+        </div>
+      )}
 
       {cronResult && (
         <div className="rounded-md border border-light-outline-variant bg-info-container text-on-info-container px-4 py-3 flex flex-wrap items-center justify-between gap-3">
@@ -695,7 +823,7 @@ export const InvoicesCollectionsView: React.FC = () => {
                       </div>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
                     <button
                       type="button"
                       onClick={() => setShowPdfPreview((v) => !v)}
@@ -710,6 +838,16 @@ export const InvoicesCollectionsView: React.FC = () => {
                     >
                       Download
                     </button>
+                    {!needsAuth && (
+                      <button
+                        type="button"
+                        disabled={workspaceBusy}
+                        onClick={() => handleSavePdfToDrive(confirmTarget)}
+                        className="px-2.5 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-md text-light-on-surface hover:bg-light-surface-container-low disabled:opacity-50 cursor-pointer"
+                      >
+                        Save to Drive
+                      </button>
+                    )}
                   </div>
                 </div>
 
@@ -1107,14 +1245,26 @@ export const InvoicesCollectionsView: React.FC = () => {
               )}
             </div>
 
-            <div className="p-6 border-t border-light-outline-variant flex items-center justify-between gap-3 bg-light-surface-container-low">
-              <button
-                type="button"
-                onClick={() => handleDownloadInvoicePdf(inspectTarget)}
-                className="px-3.5 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-md text-light-on-surface hover:bg-light-surface-container-low cursor-pointer"
-              >
-                Download PDF
-              </button>
+            <div className="p-6 border-t border-light-outline-variant flex flex-wrap items-center justify-between gap-2 bg-light-surface-container-low">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleDownloadInvoicePdf(inspectTarget)}
+                  className="px-3.5 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-md text-light-on-surface hover:bg-light-surface-container-low cursor-pointer"
+                >
+                  Download PDF
+                </button>
+                {!needsAuth && (
+                  <button
+                    type="button"
+                    disabled={workspaceBusy}
+                    onClick={() => handleSavePdfToDrive(inspectTarget)}
+                    className="px-3 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-md text-light-on-surface hover:bg-light-surface-container-low disabled:opacity-50 cursor-pointer"
+                  >
+                    Save to Drive
+                  </button>
+                )}
+              </div>
               {inspectTarget.status !== 'paid' && isAdmin ? (
                 <button
                   type="button"

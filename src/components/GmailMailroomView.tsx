@@ -26,6 +26,7 @@ export const GmailMailroomView: React.FC = () => {
 
   const [folder, setFolder] = useState<FolderKey>('INBOX');
   const [searchQuery, setSearchQuery] = useState('');
+  const [submittedQuery, setSubmittedQuery] = useState('');
   const [messages, setMessages] = useState<GmailMessage[]>([]);
   const [labels, setLabels] = useState<GmailLabel[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -41,33 +42,38 @@ export const GmailMailroomView: React.FC = () => {
   const [composeBody, setComposeBody] = useState('');
   const [sending, setSending] = useState(false);
 
-  const loadMailbox = useCallback(async () => {
-    if (needsAuth) return;
-    setLoading(true);
-    setErrorMsg(null);
-    try {
-      const labelIds = folder === 'ALL' ? undefined : [folder];
-      const [msgs, lbls] = await Promise.all([
-        fetchMessages({ q: searchQuery, labelIds, maxResults: 15 }),
-        fetchLabels().catch(() => [] as GmailLabel[]),
-      ]);
-      setMessages(msgs);
-      if (lbls.length > 0) setLabels(lbls);
-      setSelectedId((prev) =>
-        prev && msgs.some((m) => m.id === prev) ? prev : msgs[0]?.id ?? null
-      );
-    } catch (err) {
-      setErrorMsg(
-        err instanceof Error ? err.message : 'Unable to load Gmail messages.'
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, [needsAuth, folder, searchQuery, fetchMessages, fetchLabels]);
+  const loadMailbox = useCallback(
+    async (queryOverride?: string) => {
+      if (needsAuth) return;
+      setLoading(true);
+      setErrorMsg(null);
+      try {
+        const effectiveQuery =
+          queryOverride !== undefined ? queryOverride : submittedQuery;
+        const labelIds = folder === 'ALL' ? undefined : [folder];
+        const [msgs, lbls] = await Promise.all([
+          fetchMessages({ q: effectiveQuery, labelIds, maxResults: 15 }),
+          fetchLabels().catch(() => [] as GmailLabel[]),
+        ]);
+        setMessages(msgs);
+        if (lbls.length > 0) setLabels(lbls);
+        setSelectedId((prev) =>
+          prev && msgs.some((m) => m.id === prev) ? prev : msgs[0]?.id ?? null
+        );
+      } catch (err) {
+        setErrorMsg(
+          err instanceof Error ? err.message : 'Unable to load Gmail messages.'
+        );
+      } finally {
+        setLoading(false);
+      }
+    },
+    [needsAuth, folder, submittedQuery, fetchMessages, fetchLabels]
+  );
 
   useEffect(() => {
     if (!needsAuth) {
-      loadMailbox();
+      void loadMailbox();
     }
   }, [needsAuth, folder, loadMailbox]);
 
@@ -75,7 +81,12 @@ export const GmailMailroomView: React.FC = () => {
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    loadMailbox();
+    const trimmed = searchQuery.trim();
+    if (trimmed === submittedQuery) {
+      void loadMailbox(trimmed);
+    } else {
+      setSubmittedQuery(trimmed);
+    }
   };
 
   const handleReply = (msg: GmailMessage) => {
@@ -232,7 +243,7 @@ export const GmailMailroomView: React.FC = () => {
             </div>
             <div>
               <h2 className="font-headline text-headline-md text-light-on-surface">
-                Connect Gmail to FinOps Portal
+                Connect Gmail to ai Book Keeper on Claude
               </h2>
               <p className="font-body text-body-md text-light-on-surface-variant mt-1">
                 Sign in with Google to read billing threads, verify sent invoice emails, send automated collection reminders, and attach client sign-offs directly from your Gmail account.
@@ -354,7 +365,7 @@ export const GmailMailroomView: React.FC = () => {
 
           <button
             type="button"
-            onClick={loadMailbox}
+            onClick={() => void loadMailbox()}
             title="Refresh Gmail"
             aria-label="Refresh Gmail"
             className="inline-flex items-center justify-center w-9 h-9 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low cursor-pointer"

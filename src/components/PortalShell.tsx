@@ -38,6 +38,11 @@ const PAGE_META: Record<
     title: 'Gmail Billing Mailroom',
     roleLabel: 'Finance Ops Lead',
   },
+  workspace: {
+    section: 'Google Workspace',
+    title: 'Google Drive, Sheets & Contacts Hub',
+    roleLabel: 'Finance Ops Lead',
+  },
   assistant: {
     section: 'AI Intelligence',
     title: 'FinOps Gemini Assistant',
@@ -137,6 +142,13 @@ export const PortalShell: React.FC<{ children: React.ReactNode }> = ({ children 
       badgeVariant: 'success',
     },
     {
+      id: 'workspace',
+      label: 'Drive, Sheets & Contacts',
+      icon: 'cloud_sync',
+      badgeText: needsAuth ? undefined : 'Live',
+      badgeVariant: 'success',
+    },
+    {
       id: 'assistant',
       label: 'Gemini Copilot',
       icon: 'smart_toy',
@@ -180,12 +192,12 @@ export const PortalShell: React.FC<{ children: React.ReactNode }> = ({ children 
                 account_balance
               </span>
             </div>
-            <div>
-              <div className="font-headline text-title-lg text-on-nav-surface-active leading-tight whitespace-nowrap">
-                FinOps Portal
+            <div className="min-w-0">
+              <div className="font-headline text-title-md text-on-nav-surface-active leading-tight">
+                ai Book Keeper on Claude
               </div>
-              <div className="font-body text-label-sm text-on-nav-surface/75 whitespace-nowrap">
-                Fina Money · Claude Pro
+              <div className="font-body text-label-sm text-on-nav-surface/75 truncate">
+                Fina Money · FinOps
               </div>
             </div>
           </div>
@@ -394,22 +406,22 @@ export const PortalShell: React.FC<{ children: React.ReactNode }> = ({ children 
                     className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-sm text-light-on-surface hover:bg-light-surface-container-low cursor-pointer"
                   >
                     <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
-                      mail
+                      cloud_sync
                     </span>
                     <span className="max-w-44 truncate">
-                      {connectedEmail ? `${connectedEmail} · Connect Gmail` : 'Connect Gmail'}
+                      {connectedEmail ? `${connectedEmail} · Connect Google` : 'Connect Google'}
                     </span>
                   </button>
                 ) : (
                   <button
                     type="button"
-                    onClick={() => setActiveTab('gmail')}
+                    onClick={() => setActiveTab('workspace')}
                     className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-info-container text-on-info-container font-label text-label-sm whitespace-nowrap hover:opacity-90 cursor-pointer"
                   >
                     <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
-                      mail
+                      cloud_done
                     </span>
-                    <span className="max-w-44 truncate">{connectedEmail || 'Gmail Connected'}</span>
+                    <span className="max-w-44 truncate">{connectedEmail || 'Workspace Connected'}</span>
                   </button>
                 )}
                 <button

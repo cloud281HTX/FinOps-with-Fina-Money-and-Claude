@@ -27,6 +27,21 @@ import {
   type GmailMessage,
   type GmailProfile,
 } from '../lib/gmailApi';
+import {
+  appendRowsToSpreadsheet,
+  createGoogleContact,
+  createSpreadsheetWithRows,
+  getSpreadsheetMetadata,
+  listDriveFiles,
+  listGoogleContacts,
+  readSpreadsheetRange,
+  searchGoogleContacts,
+  trashDriveFile,
+  uploadBlobToDrive,
+  type DriveFileItem,
+  type GoogleContactItem,
+  type SheetMetadata,
+} from '../lib/workspaceApis';
 
 export interface GmailConfirmRequest {
   title: string;
@@ -34,6 +49,7 @@ export interface GmailConfirmRequest {
   details?: Array<{ label: string; value: string }>;
   confirmLabel: string;
   tone?: 'primary' | 'destructive';
+  icon?: string;
 }
 
 interface GmailContextValue {
@@ -76,6 +92,40 @@ interface GmailContextValue {
   ) => Promise<boolean>;
   confirmAndTrashMessage: (message: GmailMessage) => Promise<boolean>;
   confirmAndDeleteMessage: (message: GmailMessage) => Promise<boolean>;
+  // Google Drive
+  fetchDriveFiles: (opts?: { q?: string; pageSize?: number }) => Promise<DriveFileItem[]>;
+  confirmAndUploadDriveFile: (params: {
+    name: string;
+    mimeType: string;
+    blob: Blob;
+    actionSummary?: string;
+  }) => Promise<DriveFileItem | null>;
+  confirmAndTrashDriveFile: (file: DriveFileItem) => Promise<boolean>;
+  // Google Sheets
+  fetchSpreadsheetMeta: (spreadsheetId: string) => Promise<SheetMetadata>;
+  fetchSheetValues: (spreadsheetId: string, range: string) => Promise<string[][]>;
+  confirmAndCreateSpreadsheet: (params: {
+    title: string;
+    sheetTitle: string;
+    rows: (string | number)[][];
+    actionSummary?: string;
+  }) => Promise<{ spreadsheetId: string; spreadsheetUrl: string } | null>;
+  confirmAndAppendSheetRows: (params: {
+    spreadsheetId: string;
+    spreadsheetTitle: string;
+    sheetTitle: string;
+    rows: (string | number)[][];
+  }) => Promise<{ updatedRows: number } | null>;
+  // Google Contacts
+  fetchContacts: (pageSize?: number) => Promise<GoogleContactItem[]>;
+  searchContacts: (query: string) => Promise<GoogleContactItem[]>;
+  confirmAndCreateContact: (params: {
+    givenName: string;
+    familyName?: string;
+    email: string;
+    organization?: string;
+    title?: string;
+  }) => Promise<GoogleContactItem | null>;
 }
 
 const GmailContext = createContext<GmailContextValue | null>(null);
@@ -183,10 +233,18 @@ export const GmailProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const handleApiError = useCallback((err: unknown) => {
     const status = (err as { status?: number })?.status;
-    if (status === 401) {
+    const message = err instanceof Error ? err.message : String(err || '');
+    if (
+      status === 401 ||
+      (status === 403 && /insufficient|scope|permission/i.test(message))
+    ) {
       clearCachedToken();
       setNeedsAuth(true);
-      setAuthError('Gmail session expired. Please sign in with Google again.');
+      setAuthError(
+        status === 403
+          ? 'Google permissions updated. Please sign in with Google again to grant Gmail, Drive, Sheets, and Contacts access.'
+          : 'Google Workspace session expired. Please sign in with Google again.'
+      );
     }
     throw err;
   }, []);
@@ -391,6 +449,257 @@ export const GmailProvider: React.FC<{ children: React.ReactNode }> = ({
     [ensureAccessToken, handleApiError, requestConfirmation]
   );
 
+  // --- Google Drive Operations ---
+
+  const fetchDriveFiles = useCallback(
+    async (opts?: { q?: string; pageSize?: number }) => {
+      const token = await ensureAccessToken();
+      if (!token) throw new Error('Please sign in with Google to access Google Drive.');
+      try {
+        return await listDriveFiles(token, opts);
+      } catch (err) {
+        return handleApiError(err);
+      }
+    },
+    [ensureAccessToken, handleApiError]
+  );
+
+  const confirmAndUploadDriveFile = useCallback(
+    async (params: {
+      name: string;
+      mimeType: string;
+      blob: Blob;
+      actionSummary?: string;
+    }) => {
+      const token = await ensureAccessToken();
+      if (!token) throw new Error('Please sign in with Google to upload to Google Drive.');
+
+      const confirmed = await requestConfirmation({
+        title: 'Upload File to Google Drive?',
+        description:
+          params.actionSummary ||
+          'This will create a new file in your Google Drive account.',
+        details: [
+          { label: 'File Name', value: params.name },
+          { label: 'Type', value: params.mimeType },
+          {
+            label: 'Size',
+            value: `${Math.max(1, Math.round(params.blob.size / 1024))} KB`,
+          },
+        ],
+        confirmLabel: 'Confirm Upload to Drive',
+        tone: 'primary',
+        icon: 'folder',
+      });
+
+      if (!confirmed) return null;
+
+      try {
+        return await uploadBlobToDrive(token, params);
+      } catch (err) {
+        return handleApiError(err);
+      }
+    },
+    [ensureAccessToken, handleApiError, requestConfirmation]
+  );
+
+  const confirmAndTrashDriveFile = useCallback(
+    async (file: DriveFileItem) => {
+      const token = await ensureAccessToken();
+      if (!token) throw new Error('Please sign in with Google to modify Google Drive.');
+
+      const confirmed = await requestConfirmation({
+        title: 'Move Drive File to Trash?',
+        description:
+          'This will move the selected file to your Google Drive Trash.',
+        details: [
+          { label: 'File Name', value: file.name },
+          { label: 'File ID', value: file.id },
+        ],
+        confirmLabel: 'Move to Trash',
+        tone: 'destructive',
+        icon: 'warning',
+      });
+
+      if (!confirmed) return false;
+
+      try {
+        await trashDriveFile(token, file.id);
+        return true;
+      } catch (err) {
+        handleApiError(err);
+        return false;
+      }
+    },
+    [ensureAccessToken, handleApiError, requestConfirmation]
+  );
+
+  // --- Google Sheets Operations ---
+
+  const fetchSpreadsheetMeta = useCallback(
+    async (spreadsheetId: string) => {
+      const token = await ensureAccessToken();
+      if (!token) throw new Error('Please sign in with Google to read Google Sheets.');
+      try {
+        return await getSpreadsheetMetadata(token, spreadsheetId);
+      } catch (err) {
+        return handleApiError(err);
+      }
+    },
+    [ensureAccessToken, handleApiError]
+  );
+
+  const fetchSheetValues = useCallback(
+    async (spreadsheetId: string, range: string) => {
+      const token = await ensureAccessToken();
+      if (!token) throw new Error('Please sign in with Google to read Google Sheets.');
+      try {
+        return await readSpreadsheetRange(token, spreadsheetId, range);
+      } catch (err) {
+        return handleApiError(err);
+      }
+    },
+    [ensureAccessToken, handleApiError]
+  );
+
+  const confirmAndCreateSpreadsheet = useCallback(
+    async (params: {
+      title: string;
+      sheetTitle: string;
+      rows: (string | number)[][];
+      actionSummary?: string;
+    }) => {
+      const token = await ensureAccessToken();
+      if (!token) throw new Error('Please sign in with Google to create Google Sheets.');
+
+      const confirmed = await requestConfirmation({
+        title: 'Create New Google Sheet?',
+        description:
+          params.actionSummary ||
+          'This will create a new spreadsheet in your Google Drive with the selected FinOps rows.',
+        details: [
+          { label: 'Spreadsheet Title', value: params.title },
+          { label: 'Tab Name', value: params.sheetTitle },
+          { label: 'Row Count', value: `${params.rows.length} row(s)` },
+        ],
+        confirmLabel: 'Confirm & Create Sheet',
+        tone: 'primary',
+        icon: 'table_chart',
+      });
+
+      if (!confirmed) return null;
+
+      try {
+        return await createSpreadsheetWithRows(token, params);
+      } catch (err) {
+        return handleApiError(err);
+      }
+    },
+    [ensureAccessToken, handleApiError, requestConfirmation]
+  );
+
+  const confirmAndAppendSheetRows = useCallback(
+    async (params: {
+      spreadsheetId: string;
+      spreadsheetTitle: string;
+      sheetTitle: string;
+      rows: (string | number)[][];
+    }) => {
+      const token = await ensureAccessToken();
+      if (!token) throw new Error('Please sign in with Google to update Google Sheets.');
+
+      const confirmed = await requestConfirmation({
+        title: 'Append Rows to Google Sheet?',
+        description:
+          'This will append new rows to the selected Google Spreadsheet tab.',
+        details: [
+          { label: 'Spreadsheet', value: params.spreadsheetTitle },
+          { label: 'Sheet Tab', value: params.sheetTitle },
+          { label: 'Rows to Append', value: `${params.rows.length} row(s)` },
+        ],
+        confirmLabel: 'Confirm Append Rows',
+        tone: 'primary',
+        icon: 'table_chart',
+      });
+
+      if (!confirmed) return null;
+
+      try {
+        return await appendRowsToSpreadsheet(token, params);
+      } catch (err) {
+        return handleApiError(err);
+      }
+    },
+    [ensureAccessToken, handleApiError, requestConfirmation]
+  );
+
+  // --- Google Contacts Operations ---
+
+  const fetchContacts = useCallback(
+    async (pageSize = 30) => {
+      const token = await ensureAccessToken();
+      if (!token) throw new Error('Please sign in with Google to view Google Contacts.');
+      try {
+        return await listGoogleContacts(token, pageSize);
+      } catch (err) {
+        return handleApiError(err);
+      }
+    },
+    [ensureAccessToken, handleApiError]
+  );
+
+  const searchContacts = useCallback(
+    async (query: string) => {
+      const token = await ensureAccessToken();
+      if (!token) throw new Error('Please sign in with Google to search Google Contacts.');
+      try {
+        return await searchGoogleContacts(token, query);
+      } catch (err) {
+        return handleApiError(err);
+      }
+    },
+    [ensureAccessToken, handleApiError]
+  );
+
+  const confirmAndCreateContact = useCallback(
+    async (params: {
+      givenName: string;
+      familyName?: string;
+      email: string;
+      organization?: string;
+      title?: string;
+    }) => {
+      const token = await ensureAccessToken();
+      if (!token) throw new Error('Please sign in with Google to save Google Contacts.');
+
+      const fullName = [params.givenName, params.familyName].filter(Boolean).join(' ');
+      const confirmed = await requestConfirmation({
+        title: 'Save Contact to Google Contacts?',
+        description:
+          'This will add a new contact record to your connected Google Contacts.',
+        details: [
+          { label: 'Name', value: fullName },
+          { label: 'Email', value: params.email },
+          ...(params.organization
+            ? [{ label: 'Organization', value: params.organization }]
+            : []),
+        ],
+        confirmLabel: 'Confirm Save Contact',
+        tone: 'primary',
+        icon: 'contacts',
+      });
+
+      if (!confirmed) return null;
+
+      try {
+        return await createGoogleContact(token, params);
+      } catch (err) {
+        return handleApiError(err);
+      }
+    },
+    [ensureAccessToken, handleApiError, requestConfirmation]
+  );
+
   return (
     <GmailContext.Provider
       value={{
@@ -409,11 +718,21 @@ export const GmailProvider: React.FC<{ children: React.ReactNode }> = ({
         confirmAndModifyLabels,
         confirmAndTrashMessage,
         confirmAndDeleteMessage,
+        fetchDriveFiles,
+        confirmAndUploadDriveFile,
+        confirmAndTrashDriveFile,
+        fetchSpreadsheetMeta,
+        fetchSheetValues,
+        confirmAndCreateSpreadsheet,
+        confirmAndAppendSheetRows,
+        fetchContacts,
+        searchContacts,
+        confirmAndCreateContact,
       }}
     >
       {children}
 
-      {/* Mandatory Confirmation Dialog for Mutating / Sending / Deleting Gmail Operations */}
+      {/* Mandatory Confirmation Dialog for Mutating / Sending / Deleting Google Workspace Operations */}
       {pendingConfirm && (
         <div
           role="dialog"
@@ -431,7 +750,8 @@ export const GmailProvider: React.FC<{ children: React.ReactNode }> = ({
                 }`}
               >
                 <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                  {pendingConfirm.req.tone === 'destructive' ? 'warning' : 'mail'}
+                  {pendingConfirm.req.icon ||
+                    (pendingConfirm.req.tone === 'destructive' ? 'warning' : 'mail')}
                 </span>
               </div>
               <div>

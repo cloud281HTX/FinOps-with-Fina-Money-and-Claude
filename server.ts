@@ -33,14 +33,37 @@ type RolePreset =
 
 const ROLE_INSTRUCTIONS: Record<RolePreset, string> = {
   'margin-auditor':
-    'You are the Senior FinOps Margin & Risk Auditor for FinOps Portal (integrating Fina Money GL and Claude Pro categorization). Inspect gross margin percentages, COGS vs. billable rates, invoice approval readiness, and GL account mappings (4100-SVC, 5200-CON, AR-1200, AP-2100). Provide concise, audit-ready financial breakdowns with clear next steps.',
+    'You are the Senior FinOps Margin & Risk Auditor for ai Book Keeper on Claude (integrating Fina Money GL and Claude Pro categorization). Inspect gross margin percentages, COGS vs. billable rates, invoice approval readiness, and GL account mappings (4100-SVC, 5200-CON, AR-1200, AP-2100). Provide concise, audit-ready financial breakdowns with clear next steps.',
   'collections-strategist':
-    'You are the Accounts Receivable & Collections Strategist for FinOps Portal. Focus on the Sent-Proof Gate rule (automated reminders are locked until proof of send is verified), overdue invoices (+7d / +15d escalation), and drafting clear, polite, firm client collection follow-up emails.',
+    'You are the Accounts Receivable & Collections Strategist for ai Book Keeper on Claude. Focus on the Sent-Proof Gate rule (automated reminders are locked until proof of send is verified), overdue invoices (+7d / +15d escalation), and drafting clear, polite, firm client collection follow-up emails.',
   'compliance-advisor':
-    'You are the Contractor Tax & Payout Compliance Advisor for FinOps Portal. Enforce US 1099 (W-9) and Foreign Contractor (W-8BEN) payout holds, highlight missing TIN/tax verification blockers before Fina Money ACH release, and draft compliance outreach.',
+    'You are the Contractor Tax & Payout Compliance Advisor for ai Book Keeper on Claude. Enforce US 1099 (W-9) and Foreign Contractor (W-8BEN) payout holds, highlight missing TIN/tax verification blockers before Fina Money ACH release, and draft compliance outreach.',
   'finops-copilot':
-    'You are the FinOps Portal Operations Copilot. Help Delivery Ops and Finance Ops leads navigate Work Completion Requests, Margin Approval Queues, Sent-Proof Invoice Gates, Contractor Tax Directories, Fina Money Sync Audit Logs, and Gmail Mailroom workflows accurately and concisely.',
+    'You are the ai Book Keeper on Claude Operations Copilot. Help Delivery Ops and Finance Ops leads navigate Work Completion Requests, Margin Approval Queues, Sent-Proof Invoice Gates, Contractor Tax Directories, Fina Money Sync Audit Logs, Google Workspace, and Gmail Mailroom workflows accurately and concisely.',
 };
+
+function escapeHtml(value: string): string {
+  return String(value || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function safeHttpUrl(rawUrl: string): string {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return '';
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.toString();
+    }
+  } catch {
+    // ignore invalid URL
+  }
+  return '';
+}
 
 function getGenAIClient(): GoogleGenAI {
   const apiKey = process.env.GEMINI_API_KEY;
@@ -308,7 +331,7 @@ async function startServer() {
         billingEmail: String(body.billingEmail || 'ap@example.com').slice(0, 254),
         issueDate: String(body.issueDate || 'Dec 10, 2026').slice(0, 40),
         dueDate: String(body.dueDate || 'Dec 25, 2026').slice(0, 40),
-        amount: Number(body.amount) || 0,
+        amount: Math.max(0, Number(body.amount) || 0),
         lines: Array.isArray(body.lines) ? body.lines : [],
       });
 
@@ -352,7 +375,7 @@ async function startServer() {
 
       const issueDate = String(body.issueDate || 'Dec 10, 2026');
       const dueDate = String(body.dueDate || 'Dec 25, 2026');
-      const amount = Number(body.amount) || 0;
+      const amount = Math.max(0, Number(body.amount) || 0);
 
       const { buffer, sizeKb } = await generateInvoicePdfBuffer({
         invoiceId,
@@ -376,15 +399,21 @@ async function startServer() {
         alreadySynced: Boolean(body.alreadySynced),
       });
 
-      const appUrl = (process.env.APP_URL || '').trim();
+      const safePortalUrl = safeHttpUrl(process.env.APP_URL || '');
       const targetEmail = (body.requesterEmail || decoded.email || billingEmail).trim();
       const resendResult = await sendResendEmail({
         to: targetEmail,
         subject: `Invoice ${invoiceId} Approved — Ready to Send to ${clientName}`,
-        html: `<p>Invoice <strong>${invoiceId}</strong> for <strong>${clientName}</strong> ($${amount.toFixed(
+        html: `<p>Invoice <strong>${escapeHtml(invoiceId)}</strong> for <strong>${escapeHtml(
+          clientName
+        )}</strong> ($${amount.toFixed(
           2
-        )}) has been approved.</p><p>The PDF invoice is attached. After emailing it to ${billingEmail}, open the FinOps Portal${
-          appUrl ? ` (<a href="${appUrl}">${appUrl}</a>)` : ''
+        )}) has been approved.</p><p>The PDF invoice is attached. After emailing it to ${escapeHtml(
+          billingEmail
+        )}, open ai Book Keeper on Claude${
+          safePortalUrl
+            ? ` (<a href="${escapeHtml(safePortalUrl)}">${escapeHtml(safePortalUrl)}</a>)`
+            : ''
         } and upload the sent screenshot to unlock automated payment reminders.</p>`,
         attachments: [
           {
@@ -472,9 +501,11 @@ async function startServer() {
         const mailRes = await sendResendEmail({
           to: inv.billingEmail,
           subject: `Payment Reminder (${targetStage.replace('_', ' ').toUpperCase()}): Invoice ${inv.id}`,
-          html: `<p>Hello ${inv.clientName},</p><p>This is a friendly automated reminder regarding Invoice <strong>${inv.id}</strong> for <strong>$${Number(
-            inv.amount || 0
-          ).toFixed(2)}</strong> due on <strong>${inv.dueDate}</strong>.</p>`,
+          html: `<p>Hello ${escapeHtml(inv.clientName)},</p><p>This is a friendly automated reminder regarding Invoice <strong>${escapeHtml(
+            inv.id
+          )}</strong> for <strong>$${Math.max(0, Number(inv.amount) || 0).toFixed(
+            2
+          )}</strong> due on <strong>${escapeHtml(inv.dueDate)}</strong>.</p>`,
         });
 
         if (mailRes.sent) sent += 1;
@@ -694,6 +725,7 @@ async function startServer() {
                   type: 'text',
                   text: JSON.stringify(
                     {
+                      appName: 'ai Book Keeper on Claude',
                       status: 'healthy',
                       nodeVersion: process.version,
                       port: PORT,
@@ -743,7 +775,7 @@ async function startServer() {
   }
 
   httpServer.listen(PORT, '0.0.0.0', () => {
-    console.log(`FinOps Portal server listening on http://0.0.0.0:${PORT}`);
+    console.log(`ai Book Keeper on Claude server listening on http://0.0.0.0:${PORT}`);
   });
 }
 

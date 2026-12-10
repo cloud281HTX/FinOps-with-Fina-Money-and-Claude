@@ -579,6 +579,7 @@ interface FinOpsContextValue {
     finaSyncStatus: FinaSyncState;
     finaErrorLog?: string;
   }>;
+  getInvoicePdfBlob: (invoice: InvoiceRecord) => Promise<Blob>;
   downloadInvoicePdf: (invoice: InvoiceRecord) => Promise<void>;
   runCollectionsCronCheck: () => Promise<CollectionsCronSummary>;
   rejectRequest: (requestId: string, reason: string) => void;
@@ -1117,7 +1118,7 @@ export const FinOpsProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     return { finaSyncStatus: nextStatus, finaErrorLog: nextLogText || undefined };
   };
 
-  const downloadInvoicePdf = async (inv: InvoiceRecord) => {
+  const getInvoicePdfBlob = async (inv: InvoiceRecord): Promise<Blob> => {
     const req = state.requests.find((r) => r.id === inv.projectId);
     const res = await fetch('/api/invoices/pdf', {
       method: 'POST',
@@ -1146,7 +1147,11 @@ export const FinOpsProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       throw new Error('Failed to generate invoice PDF.');
     }
 
-    const blob = await res.blob();
+    return await res.blob();
+  };
+
+  const downloadInvoicePdf = async (inv: InvoiceRecord) => {
+    const blob = await getInvoicePdfBlob(inv);
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -1545,6 +1550,7 @@ export const FinOpsProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         saveWorkCompletionDraft,
         approveAndSyncRequest,
         retryFinaSync,
+        getInvoicePdfBlob,
         downloadInvoicePdf,
         runCollectionsCronCheck,
         rejectRequest,
