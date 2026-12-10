@@ -30,6 +30,7 @@ FinOps Portal is a full-stack React 19 + TypeScript + Express + Vite application
   ```bash
   claude mcp add finops-portal -- node mcp/finops-mcp-server.mjs
   ```
+- **Fina finance tools** (`mcp/fina-tools.mjs`, exposed as `fina_*`): accounts, cash position, transactions, cash-basis P&L, customers, invoices, AR aging, deposit-to-invoice matching (Hudson $5 fee aware), and write tools (create invoice, add customer, add transaction) that only run with `FINA_ALLOW_WRITES=1`. The server reads `FINA_API_KEY`, `FINA_PROFILE_ID` and `FINA_ALLOW_WRITES` from the project `.env`. Fina's API cannot update, mark paid or delete invoices, and has no bills/AP endpoints.
 - **Remote HTTP MCP Inspection**:
   ```bash
   claude mcp add --transport http finops-portal <APP_URL>/api/mcp

@@ -5,11 +5,24 @@ import path from 'node:path';
 import readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { finaTools, allowWrites } from './fina-tools.mjs';
 
 const execFileAsync = promisify(execFile);
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, '..');
+
+// Load FINA_* and other settings from the project .env (no dotenv dependency needed).
+// Values already set in the environment (e.g. claude mcp add -e KEY=...) win.
+(function loadDotEnv() {
+  const file = path.join(ROOT_DIR, '.env');
+  if (!fs.existsSync(file)) return;
+  for (const raw of fs.readFileSync(file, 'utf8').split(/\r?\n/)) {
+    const m = raw.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\s*$/);
+    if (!m || process.env[m[1]] !== undefined) continue;
+    process.env[m[1]] = m[2].replace(/^(['"])(.*)\1$/, '$2');
+  }
+})();
 
 const SAFE_COMMANDS = {
   typecheck: ['npm', ['run', 'lint']],
@@ -94,6 +107,10 @@ const TOOLS = [
     },
   },
 ];
+
+for (const [name, t] of Object.entries(finaTools)) {
+  TOOLS.push({ name: `fina_${name}`, description: t.description, inputSchema: t.inputSchema });
+}
 
 const RESOURCES = [
   {
@@ -198,6 +215,19 @@ function computeCsvMapping(headers, target) {
 }
 
 async function handleToolCall(name, args = {}) {
+  if (name && name.startsWith('fina_') && finaTools[name.slice(5)]) {
+    const t = finaTools[name.slice(5)];
+    if (t.write && !allowWrites()) {
+      return { isError: true, content: [{ type: 'text', text: 'Fina write tools are off. Set FINA_ALLOW_WRITES=1 in .env to enable them.' }] };
+    }
+    try {
+      const out = await t.run(args || {});
+      return { content: [{ type: 'text', text: typeof out === 'string' ? out : JSON.stringify(out, null, 2) }] };
+    } catch (err) {
+      return { isError: true, content: [{ type: 'text', text: err instanceof Error ? err.message : String(err) }] };
+    }
+  }
+
   if (name === 'get_project_overview') {
     const pkg = safeReadWorkspaceFile('package.json');
     const meta = safeReadWorkspaceFile('metadata.json');
@@ -311,9 +341,11 @@ rl.on('line', async (line) => {
         },
         serverInfo: {
           name: 'finops-portal-mcp',
-          version: '1.0.0',
+          version: '1.1.0',
         },
       });
+    } else if (method === 'ping') {
+      sendResponse(id, {});
     } else if (method === 'tools/list') {
       sendResponse(id, { tools: TOOLS });
     } else if (method === 'tools/call') {
