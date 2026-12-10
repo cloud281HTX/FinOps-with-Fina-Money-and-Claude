@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "finops-portal": {
+      "command": "node",
+      "args": ["mcp/finops-mcp-server.mjs"]
+    }
+  }
+}

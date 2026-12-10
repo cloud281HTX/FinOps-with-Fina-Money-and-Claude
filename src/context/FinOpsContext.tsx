@@ -1,20 +1,40 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { onAuthStateChanged, type User } from 'firebase/auth';
+import { auth } from '../lib/firebase';
+import {
+  ensureUserWorkspaceSeeded,
+  loadWorkspaceFromFirestore,
+  persistApproveAndSync,
+  persistBulkAccountingImport,
+  persistConfirmInvoiceSent,
+  persistInvoiceFinaSyncUpdate,
+  persistInvoiceReminderUpdates,
+  persistMarkInvoicePaid,
+  persistRejectRequest,
+  persistSubmitWorkCompletion,
+  persistUploadContractorTaxForm,
+  persistWorkDraft,
+  resetWorkspaceInFirestore,
+} from '../lib/finopsFirestore';
 import type {
   ApprovalRequest,
   AuditLogEntry,
   ClientInfo,
   Contractor,
+  FinaSyncState,
   InvoiceRecord,
+  PortalRole,
   PortalTab,
+  ReminderStageType,
   SentProof,
   WorkCompletionDraft,
 } from '../types/finops';
 
 export const CLIENTS: ClientInfo[] = [
-  { name: 'Northstar Logistics Inc.', billingEmail: 'ap@northstarlogistics.com' },
-  { name: 'Vanguard Health Partners', billingEmail: 'billing@vanguardhealth.org' },
-  { name: 'Meridian Cloud Systems', billingEmail: 'finance@meridiancloud.io' },
-  { name: 'Apex BioLabs', billingEmail: 'payables@apexbiolabs.com' },
+  { name: 'Northstar Logistics Inc.', billingEmail: 'ap@northstarlogistics.com', paymentTermsDays: 15 },
+  { name: 'Vanguard Health Partners', billingEmail: 'billing@vanguardhealth.org', paymentTermsDays: 15 },
+  { name: 'Meridian Cloud Systems', billingEmail: 'finance@meridiancloud.io', paymentTermsDays: 30 },
+  { name: 'Apex BioLabs', billingEmail: 'payables@apexbiolabs.com', paymentTermsDays: 30 },
 ];
 
 const INITIAL_CONTRACTORS: Contractor[] = [
@@ -80,6 +100,7 @@ const INITIAL_REQUESTS: ApprovalRequest[] = [
     clientName: 'Northstar Logistics Inc.',
     billingEmail: 'ap@northstarlogistics.com',
     requesterName: 'Elena Rostova',
+    requesterEmail: 'elena.rostova@finops.internal',
     contractorId: 'marcus',
     completionDate: '2026-12-10',
     proofUrl: 'https://linear.app/finops-team/issue/PRJ-048',
@@ -92,12 +113,20 @@ const INITIAL_REQUESTS: ApprovalRequest[] = [
       {
         id: 'l-048-1',
         description: 'Q4 Bookkeeping Reconciliation',
+        pricingModel: 'fixed_price',
+        quantity: 1,
+        clientUnitRate: 3800.0,
+        contractorUnitCost: 2400.0,
         clientAmount: 3800.0,
         costAmount: 2400.0,
       },
       {
         id: 'l-048-2',
         description: 'Claude Pro Categorization Audit (14h)',
+        pricingModel: 'per_unit',
+        quantity: 14,
+        clientUnitRate: 180.0,
+        contractorUnitCost: 105.0,
         clientAmount: 2520.0,
         costAmount: 1470.0,
       },
@@ -108,6 +137,7 @@ const INITIAL_REQUESTS: ApprovalRequest[] = [
     clientName: 'Vanguard Health Partners',
     billingEmail: 'billing@vanguardhealth.org',
     requesterName: 'Daniel Cho',
+    requesterEmail: 'daniel.cho@finops.internal',
     contractorId: 'lukas',
     completionDate: '2026-12-09',
     proofUrl: 'https://linear.app/finops-team/issue/PRJ-049',
@@ -119,12 +149,20 @@ const INITIAL_REQUESTS: ApprovalRequest[] = [
       {
         id: 'l-049-1',
         description: 'Monthly Close & AP Automation Setup',
+        pricingModel: 'fixed_price',
+        quantity: 1,
+        clientUnitRate: 5400.0,
+        contractorUnitCost: 2970.0,
         clientAmount: 5400.0,
         costAmount: 2970.0,
       },
       {
         id: 'l-049-2',
         description: 'Fina Money Chart of Accounts Mapping',
+        pricingModel: 'fixed_price',
+        quantity: 1,
+        clientUnitRate: 3000.0,
+        contractorUnitCost: 1650.0,
         clientAmount: 3000.0,
         costAmount: 1650.0,
       },
@@ -135,6 +173,7 @@ const INITIAL_REQUESTS: ApprovalRequest[] = [
     clientName: 'Meridian Cloud Systems',
     billingEmail: 'finance@meridiancloud.io',
     requesterName: 'Maya Lin',
+    requesterEmail: 'maya.lin@finops.internal',
     contractorId: 'priya',
     completionDate: '2026-12-09',
     proofUrl: 'https://linear.app/finops-team/issue/PRJ-051',
@@ -146,6 +185,10 @@ const INITIAL_REQUESTS: ApprovalRequest[] = [
       {
         id: 'l-051-1',
         description: 'SaaS Revenue Recognition Schedule',
+        pricingModel: 'fixed_price',
+        quantity: 1,
+        clientUnitRate: 4950.0,
+        contractorUnitCost: 3100.0,
         clientAmount: 4950.0,
         costAmount: 3100.0,
       },
@@ -156,6 +199,7 @@ const INITIAL_REQUESTS: ApprovalRequest[] = [
     clientName: 'Apex BioLabs',
     billingEmail: 'payables@apexbiolabs.com',
     requesterName: 'Elena Rostova',
+    requesterEmail: 'elena.rostova@finops.internal',
     contractorId: 'lukas',
     completionDate: '2026-12-10',
     proofUrl: 'https://linear.app/finops-team/issue/PRJ-052',
@@ -167,6 +211,10 @@ const INITIAL_REQUESTS: ApprovalRequest[] = [
       {
         id: 'l-052-1',
         description: 'Grant Expense Audit & Reporting',
+        pricingModel: 'fixed_price',
+        quantity: 1,
+        clientUnitRate: 5200.0,
+        contractorUnitCost: 2860.0,
         clientAmount: 5200.0,
         costAmount: 2860.0,
       },
@@ -182,10 +230,15 @@ const INITIAL_INVOICES: InvoiceRecord[] = [
     billingEmail: 'ap@northstarlogistics.com',
     dueDate: 'Dec 25, 2026',
     amount: 6320.0,
+    contractorPayoutTotal: 3870.0,
     status: 'awaiting',
     collectionStage: 'Reminders locked until proof',
     pdfFileName: 'INV-2026-0194.pdf',
+    pdfStoragePath: 'invoices/seed/INV-2026-0194.pdf',
     pdfSizeKb: 248,
+    finaSyncStatus: 'synced',
+    sentVerified: false,
+    reminderStage: 'none',
   },
   {
     id: 'INV-2026-0191',
@@ -194,10 +247,18 @@ const INITIAL_INVOICES: InvoiceRecord[] = [
     billingEmail: 'billing@vanguardhealth.org',
     dueDate: 'Dec 13, 2026',
     amount: 8400.0,
+    contractorPayoutTotal: 4620.0,
     status: 'verified',
     collectionStage: 'T-3d Active',
     pdfFileName: 'INV-2026-0191.pdf',
+    pdfStoragePath: 'invoices/seed/INV-2026-0191.pdf',
     pdfSizeKb: 262,
+    finaSyncStatus: 'synced',
+    sentConfirmedAt: '2026-12-08T16:22:00Z',
+    sentScreenshotPath: 'screenshots/seed/INV-2026-0191/sent_proof_inv_0191.png',
+    sentVerified: true,
+    reminderStage: 'upcoming_3d',
+    lastReminderSentAt: '2026-12-10T08:00:00Z',
     sentProof: {
       fileName: 'sent_proof_inv_0191.png',
       recipient: 'billing@vanguardhealth.org',
@@ -213,10 +274,18 @@ const INITIAL_INVOICES: InvoiceRecord[] = [
     billingEmail: 'finance@meridiancloud.io',
     dueDate: 'Nov 25, 2026',
     amount: 4950.0,
+    contractorPayoutTotal: 3100.0,
     status: 'overdue',
     collectionStage: 'Overdue +15d',
     pdfFileName: 'INV-2026-0182.pdf',
+    pdfStoragePath: 'invoices/seed/INV-2026-0182.pdf',
     pdfSizeKb: 214,
+    finaSyncStatus: 'synced',
+    sentConfirmedAt: '2026-11-10T09:14:00Z',
+    sentScreenshotPath: 'screenshots/seed/INV-2026-0182/sent_proof_inv_0182.png',
+    sentVerified: true,
+    reminderStage: 'overdue_15d',
+    lastReminderSentAt: '2026-12-10T07:00:00Z',
     sentProof: {
       fileName: 'sent_proof_inv_0182.png',
       recipient: 'finance@meridiancloud.io',
@@ -232,10 +301,18 @@ const INITIAL_INVOICES: InvoiceRecord[] = [
     billingEmail: 'payables@apexbiolabs.com',
     dueDate: 'Dec 03, 2026',
     amount: 5200.0,
+    contractorPayoutTotal: 2860.0,
     status: 'overdue',
     collectionStage: 'Overdue +7d',
     pdfFileName: 'INV-2026-0186.pdf',
+    pdfStoragePath: 'invoices/seed/INV-2026-0186.pdf',
     pdfSizeKb: 230,
+    finaSyncStatus: 'synced',
+    sentConfirmedAt: '2026-11-19T14:05:00Z',
+    sentScreenshotPath: 'screenshots/seed/INV-2026-0186/sent_proof_inv_0186.png',
+    sentVerified: true,
+    reminderStage: 'overdue_7d',
+    lastReminderSentAt: '2026-12-10T07:00:00Z',
     sentProof: {
       fileName: 'sent_proof_inv_0186.png',
       recipient: 'payables@apexbiolabs.com',
@@ -251,10 +328,17 @@ const INITIAL_INVOICES: InvoiceRecord[] = [
     billingEmail: 'ap@northstarlogistics.com',
     dueDate: 'Nov 18, 2026',
     amount: 7150.0,
+    contractorPayoutTotal: 4100.0,
     status: 'paid',
     collectionStage: 'Settled in Fina Money',
     pdfFileName: 'INV-2026-0179.pdf',
+    pdfStoragePath: 'invoices/seed/INV-2026-0179.pdf',
     pdfSizeKb: 256,
+    finaSyncStatus: 'synced',
+    sentConfirmedAt: '2026-11-03T10:30:00Z',
+    sentScreenshotPath: 'screenshots/seed/INV-2026-0179/sent_proof_inv_0179.png',
+    sentVerified: true,
+    reminderStage: 'none',
     paidAt: 'Dec 06, 2026',
     sentProof: {
       fileName: 'sent_proof_inv_0179.png',
@@ -347,6 +431,7 @@ const INITIAL_DRAFT: WorkCompletionDraft = {
       pricingType: 'fixed',
       qty: 1,
       rate: 3800.0,
+      contractorUnitCost: 2400.0,
     },
     {
       id: 'wcl-2',
@@ -354,11 +439,13 @@ const INITIAL_DRAFT: WorkCompletionDraft = {
       pricingType: 'unit',
       qty: 14,
       rate: 180.0,
+      contractorUnitCost: 105.0,
     },
   ],
 };
 
 const STORAGE_KEY = 'finops_portal_state_v1';
+const ROLE_STORAGE_KEY = 'finops_portal_role_v1';
 
 interface PersistedState {
   contractors: Contractor[];
@@ -368,7 +455,17 @@ interface PersistedState {
   draft: WorkCompletionDraft;
 }
 
-function loadInitialState(): PersistedState {
+function getInitialSeed(): PersistedState {
+  return {
+    contractors: INITIAL_CONTRACTORS,
+    requests: INITIAL_REQUESTS,
+    invoices: INITIAL_INVOICES,
+    auditLogs: INITIAL_AUDIT_LOGS,
+    draft: INITIAL_DRAFT,
+  };
+}
+
+function loadLocalFallbackState(): PersistedState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
@@ -392,13 +489,7 @@ function loadInitialState(): PersistedState {
   } catch {
     // Fallback to initial seed data
   }
-  return {
-    contractors: INITIAL_CONTRACTORS,
-    requests: INITIAL_REQUESTS,
-    invoices: INITIAL_INVOICES,
-    auditLogs: INITIAL_AUDIT_LOGS,
-    draft: INITIAL_DRAFT,
-  };
+  return getInitialSeed();
 }
 
 function formatNowTimestamp(): string {
@@ -419,9 +510,59 @@ export function formatCurrency(val: number): string {
   );
 }
 
+function computeDueDateLabel(days: number): string {
+  const target = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
+  return target.toLocaleDateString('en-US', {
+    month: 'short',
+    day: '2-digit',
+    year: 'numeric',
+  });
+}
+
+function stageLabelFromEnum(stage: ReminderStageType): string {
+  switch (stage) {
+    case 'upcoming_3d':
+      return 'Upcoming (T-3d)';
+    case 'due_today':
+      return 'Due Today';
+    case 'overdue_7d':
+      return 'Overdue +7d';
+    case 'overdue_15d':
+      return 'Overdue +15d';
+    default:
+      return 'T-3d Active';
+  }
+}
+
+export type DbSyncStatus = 'local' | 'syncing' | 'synced' | 'error';
+
+export interface ApproveSyncResult {
+  invoiceId: string;
+  payoutHeld: boolean;
+  finaSyncStatus: FinaSyncState;
+  finaErrorLog?: string;
+  requesterEmailSent: boolean;
+  requesterEmailReason?: string;
+}
+
+export interface CollectionsCronSummary {
+  evaluated: number;
+  blockedAwaitingSend: number;
+  skippedDuplicateStage: number;
+  dueForReminder: number;
+  sent: number;
+  evaluatedAt: string;
+}
+
 interface FinOpsContextValue {
+  portalRole: PortalRole;
+  setPortalRole: (role: PortalRole) => void;
   activeTab: PortalTab;
   setActiveTab: (tab: PortalTab) => void;
+  firebaseUser: User | null;
+  authReady: boolean;
+  dbStatus: DbSyncStatus;
+  dbError: string | null;
   contractors: Contractor[];
   requests: ApprovalRequest[];
   invoices: InvoiceRecord[];
@@ -433,27 +574,120 @@ interface FinOpsContextValue {
   missingTaxCount: number;
   submitWorkCompletion: (draft: WorkCompletionDraft) => { projectId: string };
   saveWorkCompletionDraft: (draft: WorkCompletionDraft) => void;
-  approveAndSyncRequest: (requestId: string) => { invoiceId: string; payoutHeld: boolean } | null;
+  approveAndSyncRequest: (requestId: string) => Promise<ApproveSyncResult | null>;
+  retryFinaSync: (invoiceId: string) => Promise<{
+    finaSyncStatus: FinaSyncState;
+    finaErrorLog?: string;
+  }>;
+  downloadInvoicePdf: (invoice: InvoiceRecord) => Promise<void>;
+  runCollectionsCronCheck: () => Promise<CollectionsCronSummary>;
   rejectRequest: (requestId: string, reason: string) => void;
   confirmInvoiceSent: (invoiceId: string, proof: SentProof, billingEmail: string) => void;
   markInvoicePaid: (invoiceId: string) => void;
   uploadContractorTaxForm: (contractorId: string, fileName?: string) => void;
+  importAccountingRecords: (params: {
+    source: 'quickbooks' | 'xero';
+    invoices?: InvoiceRecord[];
+    contractors?: Contractor[];
+    requests?: ApprovalRequest[];
+  }) => { importedCount: number; skippedDuplicates: number };
   resetDemoState: () => void;
 }
 
 const FinOpsContext = createContext<FinOpsContextValue | null>(null);
 
+const ADMIN_ONLY_TABS = new Set<PortalTab>(['approval-queue', 'contractors', 'audit-log']);
+
 export const FinOpsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [portalRole, setPortalRoleState] = useState<PortalRole>(() => {
+    try {
+      const saved = localStorage.getItem(ROLE_STORAGE_KEY);
+      return saved === 'requester' ? 'requester' : 'admin';
+    } catch {
+      return 'admin';
+    }
+  });
   const [activeTab, setActiveTab] = useState<PortalTab>('work-completion');
-  const [state, setState] = useState<PersistedState>(() => loadInitialState());
+  const [state, setState] = useState<PersistedState>(() => loadLocalFallbackState());
+  const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState<boolean>(false);
+  const [dbStatus, setDbStatus] = useState<DbSyncStatus>('local');
+  const [dbError, setDbError] = useState<string | null>(null);
+  const activeUidRef = useRef<string | null>(null);
+
+  const setPortalRole = (role: PortalRole) => {
+    setPortalRoleState(role);
+    try {
+      localStorage.setItem(ROLE_STORAGE_KEY, role);
+    } catch {
+      // Ignore storage error
+    }
+    if (role === 'requester' && ADMIN_ONLY_TABS.has(activeTab)) {
+      setActiveTab('work-completion');
+    }
+  };
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      // Ignore storage quota issues
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      setFirebaseUser(user);
+      setAuthReady(true);
+
+      if (!user) {
+        activeUidRef.current = null;
+        setDbStatus('local');
+        setDbError(null);
+        setState(loadLocalFallbackState());
+        return;
+      }
+
+      activeUidRef.current = user.uid;
+      setDbStatus('syncing');
+      setDbError(null);
+      try {
+        await ensureUserWorkspaceSeeded(user, getInitialSeed());
+        const remote = await loadWorkspaceFromFirestore(user.uid);
+        if (activeUidRef.current !== user.uid) return;
+        setState((prev) => ({
+          contractors: remote.contractors.length > 0 ? remote.contractors : prev.contractors,
+          requests: remote.requests.length > 0 ? remote.requests : prev.requests,
+          invoices: remote.invoices.length > 0 ? remote.invoices : prev.invoices,
+          auditLogs: remote.auditLogs.length > 0 ? remote.auditLogs : prev.auditLogs,
+          draft: remote.draft || prev.draft,
+        }));
+        setDbStatus('synced');
+      } catch (err) {
+        if (activeUidRef.current !== user.uid) return;
+        setDbStatus('error');
+        setDbError(err instanceof Error ? err.message : 'Failed to sync with Firestore.');
+      }
+    });
+
+    return () => unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    if (!firebaseUser) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch {
+        // Ignore storage quota issues
+      }
     }
-  }, [state]);
+  }, [state, firebaseUser]);
+
+  const runFirestoreMutation = (op: () => Promise<void>) => {
+    if (!firebaseUser) return;
+    setDbStatus('syncing');
+    op()
+      .then(() => {
+        setDbStatus('synced');
+        setDbError(null);
+      })
+      .catch((err) => {
+        setDbStatus('error');
+        setDbError(err instanceof Error ? err.message : 'Firestore write failed.');
+      });
+  };
 
   const pendingApprovalCount = useMemo(
     () => state.requests.filter((r) => r.status === 'pending_approval').length,
@@ -483,6 +717,10 @@ export const FinOpsProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       ...prev,
       draft,
     }));
+    if (firebaseUser) {
+      const uid = firebaseUser.uid;
+      runFirestoreMutation(() => persistWorkDraft(uid, draft));
+    }
   };
 
   const submitWorkCompletion = (draftToSubmit: WorkCompletionDraft) => {
@@ -492,15 +730,29 @@ export const FinOpsProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const projectId = exists ? `${cleanRef}-R${state.requests.length + 1}` : cleanRef;
 
     const approvalLines = draftToSubmit.lines.map((line) => {
-      const clientAmount =
-        line.pricingType === 'fixed' ? Number(line.rate) || 0 : (Number(line.qty) || 0) * (Number(line.rate) || 0);
-      const costAmount = Math.round(clientAmount * 0.6 * 100) / 100;
+      const qty = line.pricingType === 'fixed' ? 1 : Number(line.qty) || 1;
+      const clientUnitRate = Number(line.rate) || 0;
+      const clientAmount = line.pricingType === 'fixed' ? clientUnitRate : qty * clientUnitRate;
+      const hasExplicitUnitCost =
+        typeof line.contractorUnitCost === 'number' && !Number.isNaN(line.contractorUnitCost);
+      const contractorUnitCost = hasExplicitUnitCost
+        ? Math.max(0, Number(line.contractorUnitCost) || 0)
+        : Math.round((clientUnitRate * 0.6) * 100) / 100;
+      const costAmount =
+        line.pricingType === 'fixed' ? contractorUnitCost : Math.round(qty * contractorUnitCost * 100) / 100;
+
       return {
         id: line.id,
         description:
           line.pricingType === 'unit'
-            ? `${line.description} (${line.qty}u)`
+            ? `${line.description} (${qty}u)`
             : line.description || 'Deliverable Milestone',
+        pricingModel: (line.pricingType === 'fixed' ? 'fixed_price' : 'per_unit') as
+          | 'fixed_price'
+          | 'per_unit',
+        quantity: qty,
+        clientUnitRate,
+        contractorUnitCost,
         clientAmount,
         costAmount,
       };
@@ -510,7 +762,8 @@ export const FinOpsProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       id: projectId,
       clientName: client.name,
       billingEmail: client.billingEmail,
-      requesterName: 'Elena Rostova',
+      requesterName: firebaseUser?.displayName || 'Elena Rostova',
+      requesterEmail: firebaseUser?.email || 'elena.rostova@finops.internal',
       contractorId: draftToSubmit.contractorId,
       completionDate: draftToSubmit.completionDate,
       proofUrl: draftToSubmit.proofUrl,
@@ -542,10 +795,15 @@ export const FinOpsProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       auditLogs: [newLog, ...prev.auditLogs],
     }));
 
+    if (firebaseUser) {
+      const uid = firebaseUser.uid;
+      runFirestoreMutation(() => persistSubmitWorkCompletion(uid, draftToSubmit, newReq, newLog));
+    }
+
     return { projectId };
   };
 
-  const approveAndSyncRequest = (requestId: string) => {
+  const approveAndSyncRequest = async (requestId: string): Promise<ApproveSyncResult | null> => {
     const req = state.requests.find((r) => r.id === requestId);
     if (!req) return null;
 
@@ -554,41 +812,57 @@ export const FinOpsProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
     const billableTotal = req.lines.reduce((s, l) => s + l.clientAmount, 0);
     const costTotal = req.lines.reduce((s, l) => s + l.costAmount, 0);
-    const marginPct = billableTotal > 0 ? (((billableTotal - costTotal) / billableTotal) * 100).toFixed(1) : '0.0';
+    const marginPct =
+      billableTotal > 0 ? (((billableTotal - costTotal) / billableTotal) * 100).toFixed(1) : '0.0';
+
+    const clientMeta = CLIENTS.find((c) => c.name === req.clientName);
+    const dueDate = computeDueDateLabel(clientMeta?.paymentTermsDays ?? 15);
+    const issueDate = new Date().toLocaleDateString('en-US', {
+      month: 'short',
+      day: '2-digit',
+      year: 'numeric',
+    });
 
     const nextInvNum = 195 + state.invoices.length;
     const existingInv = state.invoices.find((i) => i.projectId === req.id);
     const invoiceId = existingInv ? existingInv.id : `INV-2026-0${nextInvNum}`;
+    const pdfStoragePath = `invoices/${firebaseUser?.uid || 'local'}/${invoiceId}.pdf`;
 
     const newInvoice: InvoiceRecord = {
       id: invoiceId,
       projectId: req.id,
       clientName: req.clientName,
       billingEmail: req.billingEmail,
-      dueDate: 'Dec 25, 2026',
+      dueDate,
       amount: billableTotal,
+      contractorPayoutTotal: costTotal,
       status: 'awaiting',
       collectionStage: 'Reminders locked until proof',
       pdfFileName: `${invoiceId}.pdf`,
+      pdfStoragePath,
       pdfSizeKb: 248,
+      finaSyncStatus: existingInv?.finaSyncStatus || 'pending',
+      sentVerified: false,
+      reminderStage: 'none',
     };
 
     const ts = formatNowTimestamp();
-    const newLogs: AuditLogEntry[] = [
+    const baseTs = Date.now();
+    const initialLogs: AuditLogEntry[] = [
       {
-        id: `log-inv-${Date.now()}`,
+        id: `log-inv-${baseTs}`,
         timestamp: ts,
-        eventId: `sync_${invoiceId.toLowerCase().replace(/[^a-z0-9]/g, '_')}`,
+        eventId: `approve_${invoiceId.toLowerCase().replace(/[^a-z0-9]/g, '_')}`,
         entity: invoiceId,
-        pipelineStep: `Fina POST /invoices (${formatCurrency(billableTotal)})`,
+        pipelineStep: `Approved Invoice Created (${formatCurrency(billableTotal)})`,
         glLedger: 'AR-1200',
-        statusLabel: 'Synced',
-        statusTone: 'success',
+        statusLabel: 'Awaiting Send',
+        statusTone: 'info',
         kind: 'invoice',
-        payloadSummary: `Generated ${invoiceId}.pdf and synced AR entry for ${req.clientName}`,
+        payloadSummary: `Created ${invoiceId}.pdf (Due ${dueDate}) for ${req.clientName}`,
       },
       {
-        id: `log-claude-${Date.now() + 1}`,
+        id: `log-claude-${baseTs + 1}`,
         timestamp: ts,
         eventId: `claude_gl_${req.id.toLowerCase().replace(/[^a-z0-9]/g, '_')}`,
         entity: req.id,
@@ -600,11 +874,11 @@ export const FinOpsProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         payloadSummary: `Gross Margin ${formatCurrency(billableTotal - costTotal)} (${marginPct}%)`,
       },
       {
-        id: `log-pay-${Date.now() + 2}`,
+        id: `log-pay-${baseTs + 2}`,
         timestamp: ts,
         eventId: `payout_${req.contractorId}_${req.id.toLowerCase().replace(/[^a-z0-9]/g, '_')}`,
         entity: req.id,
-        pipelineStep: `Fina POST /payouts/ledger (${formatCurrency(costTotal)})`,
+        pipelineStep: `Contractor Payout (${formatCurrency(costTotal)})`,
         glLedger: 'AP-2100',
         statusLabel: payoutHeld ? 'On Hold (W-9)' : 'Scheduled',
         statusTone: payoutHeld ? 'warning' : 'success',
@@ -621,10 +895,376 @@ export const FinOpsProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         r.id === requestId ? { ...r, status: 'approved', finaSyncStatus: 'Synced to Fina' } : r
       ),
       invoices: existingInv ? prev.invoices : [newInvoice, ...prev.invoices],
-      auditLogs: [...newLogs, ...prev.auditLogs],
+      auditLogs: [...initialLogs, ...prev.auditLogs],
     }));
 
-    return { invoiceId, payoutHeld };
+    if (!firebaseUser) {
+      return {
+        invoiceId,
+        payoutHeld,
+        finaSyncStatus: 'pending',
+        finaErrorLog: 'Sign in with Google to run server-side Fina Money API & Resend dispatch.',
+        requesterEmailSent: false,
+        requesterEmailReason: 'Local preview mode.',
+      };
+    }
+
+    const uid = firebaseUser.uid;
+    try {
+      setDbStatus('syncing');
+      await persistApproveAndSync(uid, requestId, existingInv ? null : newInvoice, initialLogs);
+
+      const idToken = await firebaseUser.getIdToken();
+      const apiRes = await fetch('/api/invoices/approve-sync', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({
+          invoiceId,
+          projectId: req.id,
+          clientName: req.clientName,
+          billingEmail: req.billingEmail,
+          requesterEmail: req.requesterEmail || firebaseUser.email,
+          issueDate,
+          dueDate,
+          amount: billableTotal,
+          alreadySynced: existingInv?.finaSyncStatus === 'synced',
+          lines: req.lines.map((l) => ({
+            description: l.description,
+            clientAmount: l.clientAmount,
+          })),
+        }),
+      });
+
+      const apiData = (await apiRes.json()) as {
+        finaSyncStatus?: FinaSyncState;
+        finaErrorLog?: string;
+        pdfStoragePath?: string;
+        pdfSizeKb?: number;
+        requesterEmailSent?: boolean;
+        requesterEmailReason?: string;
+        error?: string;
+      };
+
+      const resolvedFinaStatus: FinaSyncState = apiData.finaSyncStatus || (apiRes.ok ? 'pending' : 'failed');
+      const resolvedErrorLog = apiData.finaErrorLog || apiData.error || '';
+
+      const syncLog: AuditLogEntry = {
+        id: `log-fina-${Date.now()}`,
+        timestamp: formatNowTimestamp(),
+        eventId: `fina_api_${invoiceId.toLowerCase().replace(/[^a-z0-9]/g, '_')}`,
+        entity: invoiceId,
+        pipelineStep: `Fina REST /customers & /invoices`,
+        glLedger: 'AR-1200',
+        statusLabel:
+          resolvedFinaStatus === 'synced'
+            ? 'Synced'
+            : resolvedFinaStatus === 'failed'
+            ? 'Fina Failed'
+            : 'Pending Secret',
+        statusTone:
+          resolvedFinaStatus === 'synced'
+            ? 'success'
+            : resolvedFinaStatus === 'failed'
+            ? 'error'
+            : 'warning',
+        kind: 'invoice',
+        payloadSummary:
+          resolvedErrorLog ||
+          (apiData.requesterEmailSent
+            ? `Synced to Fina Money & emailed PDF to ${req.requesterEmail || firebaseUser.email} via Resend`
+            : `Synced to Fina Money`),
+      };
+
+      setState((prev) => ({
+        ...prev,
+        invoices: prev.invoices.map((inv) =>
+          inv.id === invoiceId
+            ? {
+                ...inv,
+                finaSyncStatus: resolvedFinaStatus,
+                finaErrorLog: resolvedErrorLog || undefined,
+                pdfStoragePath: apiData.pdfStoragePath || inv.pdfStoragePath,
+                pdfSizeKb: apiData.pdfSizeKb || inv.pdfSizeKb,
+              }
+            : inv
+        ),
+        auditLogs: [syncLog, ...prev.auditLogs],
+      }));
+
+      await persistInvoiceFinaSyncUpdate(
+        uid,
+        invoiceId,
+        {
+          finaSyncStatus: resolvedFinaStatus,
+          finaErrorLog: resolvedErrorLog,
+        },
+        syncLog
+      );
+      setDbStatus('synced');
+
+      return {
+        invoiceId,
+        payoutHeld,
+        finaSyncStatus: resolvedFinaStatus,
+        finaErrorLog: resolvedErrorLog || undefined,
+        requesterEmailSent: Boolean(apiData.requesterEmailSent),
+        requesterEmailReason: apiData.requesterEmailReason,
+      };
+    } catch (err) {
+      setDbStatus('error');
+      const msg = err instanceof Error ? err.message : 'Approval server sync failed.';
+      setDbError(msg);
+      return {
+        invoiceId,
+        payoutHeld,
+        finaSyncStatus: 'failed',
+        finaErrorLog: msg,
+        requesterEmailSent: false,
+        requesterEmailReason: msg,
+      };
+    }
+  };
+
+  const retryFinaSync = async (invoiceId: string) => {
+    const inv = state.invoices.find((i) => i.id === invoiceId);
+    if (!inv) {
+      return { finaSyncStatus: 'failed' as FinaSyncState, finaErrorLog: 'Invoice not found.' };
+    }
+    if (inv.finaSyncStatus === 'synced') {
+      return { finaSyncStatus: 'synced' as FinaSyncState };
+    }
+    if (!firebaseUser) {
+      return {
+        finaSyncStatus: 'failed' as FinaSyncState,
+        finaErrorLog: 'Sign in with Google to call server-side Fina Money sync.',
+      };
+    }
+
+    const req = state.requests.find((r) => r.id === inv.projectId);
+    const idToken = await firebaseUser.getIdToken();
+    const res = await fetch('/api/invoices/approve-sync', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${idToken}`,
+      },
+      body: JSON.stringify({
+        invoiceId: inv.id,
+        projectId: inv.projectId,
+        clientName: inv.clientName,
+        billingEmail: inv.billingEmail,
+        requesterEmail: req?.requesterEmail || firebaseUser.email,
+        issueDate: new Date().toLocaleDateString('en-US', {
+          month: 'short',
+          day: '2-digit',
+          year: 'numeric',
+        }),
+        dueDate: inv.dueDate,
+        amount: inv.amount,
+        alreadySynced: false,
+        lines: req?.lines.map((l) => ({ description: l.description, clientAmount: l.clientAmount })) || [],
+      }),
+    });
+
+    const data = (await res.json()) as {
+      finaSyncStatus?: FinaSyncState;
+      finaErrorLog?: string;
+      error?: string;
+    };
+    const nextStatus: FinaSyncState = data.finaSyncStatus || (res.ok ? 'pending' : 'failed');
+    const nextLogText = data.finaErrorLog || data.error || '';
+
+    const retryLog: AuditLogEntry = {
+      id: `log-retry-${Date.now()}`,
+      timestamp: formatNowTimestamp(),
+      eventId: `fina_retry_${inv.id.toLowerCase().replace(/[^a-z0-9]/g, '_')}`,
+      entity: inv.id,
+      pipelineStep: `Fina Money Sync Retry`,
+      glLedger: 'AR-1200',
+      statusLabel: nextStatus === 'synced' ? 'Synced' : nextStatus === 'failed' ? 'Failed' : 'Pending',
+      statusTone: nextStatus === 'synced' ? 'success' : nextStatus === 'failed' ? 'error' : 'warning',
+      kind: 'invoice',
+      payloadSummary: nextLogText || 'Idempotent retry succeeded in Fina Money',
+    };
+
+    setState((prev) => ({
+      ...prev,
+      invoices: prev.invoices.map((item) =>
+        item.id === invoiceId
+          ? {
+              ...item,
+              finaSyncStatus: nextStatus,
+              finaErrorLog: nextLogText || undefined,
+            }
+          : item
+      ),
+      auditLogs: [retryLog, ...prev.auditLogs],
+    }));
+
+    const uid = firebaseUser.uid;
+    runFirestoreMutation(() =>
+      persistInvoiceFinaSyncUpdate(
+        uid,
+        invoiceId,
+        { finaSyncStatus: nextStatus, finaErrorLog: nextLogText },
+        retryLog
+      )
+    );
+
+    return { finaSyncStatus: nextStatus, finaErrorLog: nextLogText || undefined };
+  };
+
+  const downloadInvoicePdf = async (inv: InvoiceRecord) => {
+    const req = state.requests.find((r) => r.id === inv.projectId);
+    const res = await fetch('/api/invoices/pdf', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        invoiceId: inv.id,
+        projectId: inv.projectId,
+        clientName: inv.clientName,
+        billingEmail: inv.billingEmail,
+        issueDate: new Date().toLocaleDateString('en-US', {
+          month: 'short',
+          day: '2-digit',
+          year: 'numeric',
+        }),
+        dueDate: inv.dueDate,
+        amount: inv.amount,
+        lines:
+          req?.lines.map((l) => ({
+            description: l.description,
+            clientAmount: l.clientAmount,
+          })) || [],
+      }),
+    });
+
+    if (!res.ok) {
+      throw new Error('Failed to generate invoice PDF.');
+    }
+
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = inv.pdfFileName || `${inv.id}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  const runCollectionsCronCheck = async (): Promise<CollectionsCronSummary> => {
+    if (!firebaseUser) {
+      throw new Error('Sign in with Google to authorize /api/cron/collections execution.');
+    }
+    const idToken = await firebaseUser.getIdToken();
+    const res = await fetch('/api/cron/collections', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${idToken}`,
+      },
+      body: JSON.stringify({
+        invoices: state.invoices.map((inv) => ({
+          id: inv.id,
+          clientName: inv.clientName,
+          billingEmail: inv.billingEmail,
+          dueDate: inv.dueDate,
+          amount: inv.amount,
+          status: inv.status,
+          sentVerified: Boolean(inv.sentVerified || inv.sentProof?.verified),
+          sentConfirmedAt: inv.sentConfirmedAt,
+          reminderStage: inv.reminderStage || 'none',
+        })),
+      }),
+    });
+
+    if (!res.ok) {
+      const errBody = (await res.json().catch(() => ({}))) as { error?: string };
+      throw new Error(errBody.error || 'Collections cron failed.');
+    }
+
+    const data = (await res.json()) as {
+      evaluated: number;
+      blockedAwaitingSend: number;
+      skippedDuplicateStage: number;
+      dueForReminder: number;
+      sent: number;
+      evaluatedAt: string;
+      updates: Array<{
+        invoiceId: string;
+        targetStage: ReminderStageType;
+        emailDispatched: boolean;
+        reason?: string;
+      }>;
+    };
+
+    const persistenceUpdates = data.updates.map((u) => {
+      const isOverdue = u.targetStage === 'overdue_7d' || u.targetStage === 'overdue_15d';
+      return {
+        invoiceId: u.invoiceId,
+        reminderStage: u.targetStage,
+        lastReminderSentAt: data.evaluatedAt,
+        collectionStage: stageLabelFromEnum(u.targetStage),
+        status: (isOverdue ? 'overdue' : 'verified') as 'verified' | 'overdue',
+      };
+    });
+
+    const cronLog: AuditLogEntry = {
+      id: `log-cron-${Date.now()}`,
+      timestamp: formatNowTimestamp(),
+      eventId: `cron_collections_${Date.now()}`,
+      entity: 'AR-COLLECTIONS',
+      pipelineStep: `/api/cron/collections (${data.evaluated} evaluated)`,
+      glLedger: 'AR-1200',
+      statusLabel: `${data.sent} Sent`,
+      statusTone: data.blockedAwaitingSend > 0 ? 'warning' : 'success',
+      kind: 'invoice',
+      payloadSummary: `Blocked ${data.blockedAwaitingSend} awaiting proof; skipped ${data.skippedDuplicateStage} duplicate stage(s); ${data.dueForReminder} stage transition(s).`,
+    };
+
+    if (persistenceUpdates.length > 0) {
+      const updateMap = new Map(persistenceUpdates.map((u) => [u.invoiceId, u]));
+      setState((prev) => ({
+        ...prev,
+        invoices: prev.invoices.map((inv) => {
+          const u = updateMap.get(inv.id);
+          return u
+            ? {
+                ...inv,
+                reminderStage: u.reminderStage,
+                lastReminderSentAt: u.lastReminderSentAt,
+                collectionStage: u.collectionStage,
+                status: u.status,
+              }
+            : inv;
+        }),
+        auditLogs: [cronLog, ...prev.auditLogs],
+      }));
+    } else {
+      setState((prev) => ({
+        ...prev,
+        auditLogs: [cronLog, ...prev.auditLogs],
+      }));
+    }
+
+    const uid = firebaseUser.uid;
+    runFirestoreMutation(() =>
+      persistInvoiceReminderUpdates(uid, persistenceUpdates, cronLog)
+    );
+
+    return {
+      evaluated: data.evaluated,
+      blockedAwaitingSend: data.blockedAwaitingSend,
+      skippedDuplicateStage: data.skippedDuplicateStage,
+      dueForReminder: data.dueForReminder,
+      sent: data.sent,
+      evaluatedAt: data.evaluatedAt,
+    };
   };
 
   const rejectRequest = (requestId: string, reason: string) => {
@@ -651,10 +1291,19 @@ export const FinOpsProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       ),
       auditLogs: [newLog, ...prev.auditLogs],
     }));
+
+    if (firebaseUser) {
+      const uid = firebaseUser.uid;
+      runFirestoreMutation(() => persistRejectRequest(uid, requestId, cleanReason, newLog));
+    }
   };
 
   const confirmInvoiceSent = (invoiceId: string, proof: SentProof, billingEmail: string) => {
     const inv = state.invoices.find((i) => i.id === invoiceId);
+    const shouldUpdateInvoice = Boolean(inv && inv.status !== 'paid');
+    const sentConfirmedAt = new Date().toISOString();
+    const sentScreenshotPath = `screenshots/${firebaseUser?.uid || 'local'}/${invoiceId}/${proof.fileName}`;
+
     const newLog: AuditLogEntry = {
       id: `log-sent-${Date.now()}`,
       timestamp: formatNowTimestamp(),
@@ -677,19 +1326,32 @@ export const FinOpsProvider: React.FC<{ children: React.ReactNode }> = ({ childr
               billingEmail,
               status: item.status === 'paid' ? 'paid' : 'verified',
               collectionStage: item.status === 'paid' ? item.collectionStage : 'T-3d Active',
+              sentConfirmedAt,
+              sentScreenshotPath,
+              sentVerified: true,
               sentProof: { ...proof, verified: true },
             }
           : item
       ),
       auditLogs: [newLog, ...prev.auditLogs],
     }));
-    void inv;
+
+    if (firebaseUser) {
+      const uid = firebaseUser.uid;
+      runFirestoreMutation(() =>
+        persistConfirmInvoiceSent(uid, invoiceId, billingEmail, proof, shouldUpdateInvoice, newLog, {
+          sentConfirmedAt,
+          sentScreenshotPath,
+        })
+      );
+    }
   };
 
   const markInvoicePaid = (invoiceId: string) => {
     const inv = state.invoices.find((i) => i.id === invoiceId);
     if (!inv) return;
 
+    const paidAt = 'Dec 10, 2026';
     const newLog: AuditLogEntry = {
       id: `log-paid-${Date.now()}`,
       timestamp: formatNowTimestamp(),
@@ -711,12 +1373,17 @@ export const FinOpsProvider: React.FC<{ children: React.ReactNode }> = ({ childr
               ...item,
               status: 'paid',
               collectionStage: 'Settled in Fina Money',
-              paidAt: 'Dec 10, 2026',
+              paidAt,
             }
           : item
       ),
       auditLogs: [newLog, ...prev.auditLogs],
     }));
+
+    if (firebaseUser) {
+      const uid = firebaseUser.uid;
+      runFirestoreMutation(() => persistMarkInvoicePaid(uid, invoiceId, paidAt, newLog));
+    }
   };
 
   const uploadContractorTaxForm = (contractorId: string, fileName?: string) => {
@@ -724,6 +1391,13 @@ export const FinOpsProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     if (!contractor) return;
 
     const heldAmount = contractor.pendingPayout;
+    const resolvedFileName =
+      fileName || `W9_${contractor.name.replace(/\s+/g, '_')}_2026.pdf`;
+    const newTaxStatus =
+      contractor.classification === 'US 1099' ? 'W-9 Verified' : 'W-8BEN Verified';
+    const lastVerified = 'Dec 10, 2026';
+    const tinLast4 = contractor.tinLast4 === 'Pending' ? '6104' : contractor.tinLast4;
+
     const newLog: AuditLogEntry = {
       id: `log-w9-${Date.now()}`,
       timestamp: formatNowTimestamp(),
@@ -734,7 +1408,7 @@ export const FinOpsProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       statusLabel: 'Released',
       statusTone: 'success',
       kind: 'payout',
-      payloadSummary: `${fileName || `W9_${contractor.name.replace(/\s+/g, '_')}_2026.pdf`} verified in Fina Money`,
+      payloadSummary: `${resolvedFileName} verified in Fina Money`,
     };
 
     setState((prev) => ({
@@ -743,38 +1417,121 @@ export const FinOpsProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         c.id === contractorId
           ? {
               ...c,
-              taxStatus: c.classification === 'US 1099' ? 'W-9 Verified' : 'W-8BEN Verified',
-              lastVerified: 'Dec 10, 2026',
-              tinLast4: c.tinLast4 === 'Pending' ? '6104' : c.tinLast4,
-              taxFormFileName: fileName || `W9_${c.name.replace(/\s+/g, '_')}_2026.pdf`,
+              taxStatus: newTaxStatus,
+              lastVerified,
+              tinLast4,
+              taxFormFileName: resolvedFileName,
             }
           : c
       ),
       auditLogs: [newLog, ...prev.auditLogs],
     }));
+
+    if (firebaseUser) {
+      const uid = firebaseUser.uid;
+      runFirestoreMutation(() =>
+        persistUploadContractorTaxForm(
+          uid,
+          contractorId,
+          {
+            taxStatus: newTaxStatus,
+            lastVerified,
+            tinLast4,
+            taxFormFileName: resolvedFileName,
+          },
+          newLog
+        )
+      );
+    }
+  };
+
+  const importAccountingRecords = (params: {
+    source: 'quickbooks' | 'xero';
+    invoices?: InvoiceRecord[];
+    contractors?: Contractor[];
+    requests?: ApprovalRequest[];
+  }) => {
+    const existingInvIds = new Set(state.invoices.map((i) => i.id));
+    const existingConIds = new Set(state.contractors.map((c) => c.id));
+    const existingReqIds = new Set(state.requests.map((r) => r.id));
+
+    const newInvoices = (params.invoices || []).filter((i) => !existingInvIds.has(i.id));
+    const newContractors = (params.contractors || []).filter((c) => !existingConIds.has(c.id));
+    const newRequests = (params.requests || []).filter((r) => !existingReqIds.has(r.id));
+
+    const totalRequested =
+      (params.invoices?.length || 0) +
+      (params.contractors?.length || 0) +
+      (params.requests?.length || 0);
+    const importedCount = newInvoices.length + newContractors.length + newRequests.length;
+    const skippedDuplicates = totalRequested - importedCount;
+
+    if (importedCount === 0) {
+      return { importedCount: 0, skippedDuplicates };
+    }
+
+    const sourceLabel = params.source === 'xero' ? 'Xero' : 'QuickBooks';
+    const newLog: AuditLogEntry = {
+      id: `log-csv-${Date.now()}`,
+      timestamp: formatNowTimestamp(),
+      eventId: `${params.source}_csv_import_${Date.now()}`,
+      entity: `${sourceLabel} CSV (${importedCount})`,
+      pipelineStep: `Imported ${importedCount} record(s) from ${sourceLabel} CSV`,
+      glLedger: newInvoices.length > 0 ? 'AR-1200' : newContractors.length > 0 ? 'AP-2100' : '4100-SVC',
+      statusLabel: 'Imported',
+      statusTone: 'success',
+      kind: newContractors.length > 0 ? 'payout' : 'invoice',
+      payloadSummary: `${newInvoices.length} invoice(s), ${newContractors.length} contractor(s), ${newRequests.length} approval request(s)`,
+    };
+
+    setState((prev) => ({
+      ...prev,
+      invoices: [...newInvoices, ...prev.invoices],
+      contractors: [...newContractors, ...prev.contractors],
+      requests: [...newRequests, ...prev.requests],
+      auditLogs: [newLog, ...prev.auditLogs],
+    }));
+
+    if (firebaseUser) {
+      const uid = firebaseUser.uid;
+      runFirestoreMutation(() =>
+        persistBulkAccountingImport(uid, {
+          invoices: newInvoices,
+          contractors: newContractors,
+          requests: newRequests,
+          auditLog: newLog,
+        })
+      );
+    }
+
+    return { importedCount, skippedDuplicates };
   };
 
   const resetDemoState = () => {
-    const fresh: PersistedState = {
-      contractors: INITIAL_CONTRACTORS,
-      requests: INITIAL_REQUESTS,
-      invoices: INITIAL_INVOICES,
-      auditLogs: INITIAL_AUDIT_LOGS,
-      draft: INITIAL_DRAFT,
-    };
+    const fresh = getInitialSeed();
     setState(fresh);
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
     } catch {
       // Ignore
     }
+    if (firebaseUser) {
+      const currentUser = firebaseUser;
+      runFirestoreMutation(() => resetWorkspaceInFirestore(currentUser, fresh));
+    }
   };
 
   return (
     <FinOpsContext.Provider
       value={{
+        portalRole,
+        setPortalRole,
         activeTab,
         setActiveTab,
+        firebaseUser,
+        authReady,
+        dbStatus,
+        dbError,
         contractors: state.contractors,
         requests: state.requests,
         invoices: state.invoices,
@@ -787,10 +1544,14 @@ export const FinOpsProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         submitWorkCompletion,
         saveWorkCompletionDraft,
         approveAndSyncRequest,
+        retryFinaSync,
+        downloadInvoicePdf,
+        runCollectionsCronCheck,
         rejectRequest,
         confirmInvoiceSent,
         markInvoicePaid,
         uploadContractorTaxForm,
+        importAccountingRecords,
         resetDemoState,
       }}
     >

@@ -1,0 +1,305 @@
+{
+  "entities": {
+    "UserWorkspace": {
+      "title": "UserWorkspace",
+      "description": "Non-PII workspace metadata for an authenticated FinOps user.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["Finance Ops Lead", "Delivery Ops Lead", "Admin"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "UserPrivateProfile": {
+      "title": "UserPrivateProfile",
+      "description": "Isolated PII profile document for the authenticated user.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "format": "email", "maxLength": 254 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "email", "displayName", "createdAt", "updatedAt"]
+    },
+    "WorkspaceInitMeta": {
+      "title": "WorkspaceInitMeta",
+      "description": "Tracks one-time seed initialization for a user workspace.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "seeded": { "type": "boolean" },
+        "version": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "seeded", "version", "createdAt"]
+    },
+    "Contractor": {
+      "title": "Contractor",
+      "description": "Contractor tax classification and compliance status record.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 254 },
+        "classification": { "type": "string", "enum": ["US 1099", "Foreign Contractor"] },
+        "taxStatus": { "type": "string", "enum": ["W-9 Missing", "W-9 Verified", "W-8BEN Verified"] },
+        "lastVerified": { "type": "string", "maxLength": 40 },
+        "pendingPayout": { "type": "number" },
+        "tinLast4": { "type": "string", "maxLength": 24 },
+        "taxFormFileName": { "type": "string", "maxLength": 180 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "id",
+        "name",
+        "email",
+        "classification",
+        "taxStatus",
+        "lastVerified",
+        "pendingPayout",
+        "tinLast4",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ApprovalRequest": {
+      "title": "ApprovalRequest",
+      "description": "Work completion request queued for margin review and Fina sync.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "clientName": { "type": "string", "maxLength": 140 },
+        "billingEmail": { "type": "string", "format": "email", "maxLength": 254 },
+        "requesterName": { "type": "string", "maxLength": 120 },
+        "requesterEmail": { "type": "string", "format": "email", "maxLength": 254 },
+        "contractorId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "completionDate": { "type": "string", "maxLength": 32 },
+        "proofUrl": { "type": "string", "maxLength": 500 },
+        "deliverableFileName": { "type": "string", "maxLength": 200 },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["pending_approval", "approved", "rejected"] },
+        "finaSyncStatus": { "type": "string", "enum": ["Pending Sync", "Synced to Fina", "Rejected"] },
+        "rejectionReason": { "type": "string", "maxLength": 500 },
+        "lines": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "id",
+        "clientName",
+        "billingEmail",
+        "requesterName",
+        "contractorId",
+        "completionDate",
+        "proofUrl",
+        "deliverableFileName",
+        "notes",
+        "status",
+        "finaSyncStatus",
+        "lines",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "InvoiceRecord": {
+      "title": "InvoiceRecord",
+      "description": "Client invoice, sent-proof verification gate, Fina sync status, and collections stage.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "clientName": { "type": "string", "maxLength": 140 },
+        "billingEmail": { "type": "string", "format": "email", "maxLength": 254 },
+        "dueDate": { "type": "string", "maxLength": 40 },
+        "amount": { "type": "number" },
+        "contractorPayoutTotal": { "type": "number" },
+        "status": { "type": "string", "enum": ["awaiting", "verified", "paid", "overdue"] },
+        "collectionStage": { "type": "string", "maxLength": 80 },
+        "pdfFileName": { "type": "string", "maxLength": 180 },
+        "pdfStoragePath": { "type": "string", "maxLength": 250 },
+        "pdfSizeKb": { "type": "number" },
+        "finaSyncStatus": { "type": "string", "enum": ["pending", "synced", "failed"] },
+        "finaErrorLog": { "type": "string", "maxLength": 1000 },
+        "sentProof": { "type": "object" },
+        "sentConfirmedAt": { "type": "string", "maxLength": 60 },
+        "sentScreenshotPath": { "type": "string", "maxLength": 250 },
+        "sentVerified": { "type": "boolean" },
+        "reminderStage": {
+          "type": "string",
+          "enum": ["none", "upcoming_3d", "due_today", "overdue_7d", "overdue_15d"]
+        },
+        "lastReminderSentAt": { "type": "string", "maxLength": 60 },
+        "paidAt": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "id",
+        "projectId",
+        "clientName",
+        "billingEmail",
+        "dueDate",
+        "amount",
+        "status",
+        "collectionStage",
+        "pdfFileName",
+        "pdfSizeKb",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AuditLogEntry": {
+      "title": "AuditLogEntry",
+      "description": "Immutable FinOps ledger and sync event log entry.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "timestamp": { "type": "string", "maxLength": 40 },
+        "eventId": { "type": "string", "maxLength": 140 },
+        "entity": { "type": "string", "maxLength": 140 },
+        "pipelineStep": { "type": "string", "maxLength": 280 },
+        "glLedger": { "type": "string", "maxLength": 60 },
+        "statusLabel": { "type": "string", "maxLength": 60 },
+        "statusTone": { "type": "string", "enum": ["success", "info", "warning", "error"] },
+        "kind": { "type": "string", "enum": ["invoice", "claude", "payout", "settled"] },
+        "payloadSummary": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "id",
+        "timestamp",
+        "eventId",
+        "entity",
+        "pipelineStep",
+        "glLedger",
+        "statusLabel",
+        "statusTone",
+        "kind",
+        "createdAt"
+      ]
+    },
+    "WorkCompletionDraft": {
+      "title": "WorkCompletionDraft",
+      "description": "Saved work completion form draft for the user workspace.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "requestId": { "type": "string", "maxLength": 128 },
+        "clientName": { "type": "string", "maxLength": 140 },
+        "projectRef": { "type": "string", "maxLength": 128 },
+        "completionDate": { "type": "string", "maxLength": 32 },
+        "contractorId": { "type": "string", "maxLength": 128 },
+        "proofUrl": { "type": "string", "maxLength": 500 },
+        "deliverableFileName": { "type": "string", "maxLength": 200 },
+        "deliverableFileMeta": { "type": "string", "maxLength": 120 },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "lines": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "requestId",
+        "clientName",
+        "projectRef",
+        "completionDate",
+        "contractorId",
+        "proofUrl",
+        "deliverableFileName",
+        "deliverableFileMeta",
+        "notes",
+        "lines",
+        "updatedAt"
+      ]
+    },
+    "ChatSession": {
+      "title": "ChatSession",
+      "description": "Gemini FinOps assistant conversation session.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 140 },
+        "model": {
+          "type": "string",
+          "enum": ["gemini-4-carbon", "gemini-4-neon", "gemini-4-hydrogen", "gemini-3.5-flash-lite"]
+        },
+        "rolePreset": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "model", "rolePreset", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Individual message inside a Gemini FinOps chat session.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "sessionId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["user", "model"] },
+        "text": { "type": "string", "maxLength": 12000 },
+        "model": {
+          "type": "string",
+          "enum": ["gemini-4-carbon", "gemini-4-neon", "gemini-4-hydrogen", "gemini-3.5-flash-lite"]
+        },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "sessionId", "role", "text", "model", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserWorkspace" },
+      "description": "Owner-only non-PII user workspace header."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateProfile" },
+      "description": "Isolated PII profile record for the signed-in user."
+    },
+    "/users/{userId}/workspaceMeta/{metaId}": {
+      "schema": { "$ref": "#/entities/WorkspaceInitMeta" },
+      "description": "Workspace initialization marker preventing duplicate demo seeding."
+    },
+    "/users/{userId}/contractors/{contractorId}": {
+      "schema": { "$ref": "#/entities/Contractor" },
+      "description": "User-scoped contractor tax and W-9/W-8BEN directory."
+    },
+    "/users/{userId}/requests/{requestId}": {
+      "schema": { "$ref": "#/entities/ApprovalRequest" },
+      "description": "User-scoped work completion and margin approval queue items."
+    },
+    "/users/{userId}/invoices/{invoiceId}": {
+      "schema": { "$ref": "#/entities/InvoiceRecord" },
+      "description": "User-scoped invoices, sent-proof verification gates, and collections tracking."
+    },
+    "/users/{userId}/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLogEntry" },
+      "description": "User-scoped immutable audit log entries."
+    },
+    "/users/{userId}/workDrafts/{draftId}": {
+      "schema": { "$ref": "#/entities/WorkCompletionDraft" },
+      "description": "User-scoped work completion draft."
+    },
+    "/users/{userId}/chatSessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/ChatSession" },
+      "description": "User-scoped Gemini assistant chat sessions."
+    },
+    "/users/{userId}/chatSessions/{sessionId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Messages inside a user-scoped Gemini assistant chat session."
+    }
+  }
+}

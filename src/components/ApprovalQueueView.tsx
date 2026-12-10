@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { formatCurrency, useFinOps } from '../context/FinOpsContext';
+import { useGmail } from '../context/GmailContext';
 
 export const ApprovalQueueView: React.FC = () => {
   const {
@@ -10,13 +11,16 @@ export const ApprovalQueueView: React.FC = () => {
     rejectRequest,
     setActiveTab,
   } = useFinOps();
+  const { needsAuth, confirmAndSendEmail, signInWithGoogle } = useGmail();
 
   const [selectedId, setSelectedId] = useState<string>(requests[0]?.id || '');
   const [showRejectBox, setShowRejectBox] = useState(false);
   const [rejectReason, setRejectReason] = useState('');
+  const [isSyncingApproval, setIsSyncingApproval] = useState(false);
   const [feedback, setFeedback] = useState<{
     tone: 'success' | 'error';
     message: string;
+    detail?: string;
     invoiceId?: string;
   } | null>(null);
 
@@ -77,17 +81,32 @@ export const ApprovalQueueView: React.FC = () => {
       ? ((selectedMargin / selectedBillable) * 100).toFixed(1)
       : '0.0';
 
-  const handleApproveAndSync = () => {
-    const result = approveAndSyncRequest(selectedRequest.id);
-    if (!result) return;
-    setShowRejectBox(false);
-    setFeedback({
-      tone: 'success',
-      invoiceId: result.invoiceId,
-      message: `Approved ${selectedRequest.id}: PDF (${result.invoiceId}.pdf) generated, pushed to Fina Money, and emailed to requester.${
-        result.payoutHeld ? ' Contractor payout held pending W-9.' : ''
-      }`,
-    });
+  const handleApproveAndSync = async () => {
+    setIsSyncingApproval(true);
+    try {
+      const result = await approveAndSyncRequest(selectedRequest.id);
+      if (!result) return;
+      setShowRejectBox(false);
+      const finaMsg =
+        result.finaSyncStatus === 'synced'
+          ? 'Synced customer & invoice to Fina Money.'
+          : result.finaErrorLog || `Fina sync status: ${result.finaSyncStatus}.`;
+      const emailMsg = result.requesterEmailSent
+        ? 'PDF emailed to requester via Resend.'
+        : result.requesterEmailReason
+        ? `Resend note: ${result.requesterEmailReason}`
+        : '';
+      setFeedback({
+        tone: result.finaSyncStatus === 'failed' ? 'error' : 'success',
+        invoiceId: result.invoiceId,
+        message: `Approved ${selectedRequest.id}: Invoice ${result.invoiceId} (${result.invoiceId}.pdf) created.${
+          result.payoutHeld ? ' Contractor payout held pending W-9.' : ''
+        }`,
+        detail: [finaMsg, emailMsg].filter(Boolean).join(' '),
+      });
+    } finally {
+      setIsSyncingApproval(false);
+    }
   };
 
   const handleRejectClick = () => {
@@ -187,15 +206,30 @@ export const ApprovalQueueView: React.FC = () => {
                       </div>
                     </td>
                     <td className="px-3.5 py-3.5 whitespace-nowrap">
-                      <span
-                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-label text-label-sm ${
-                          isUS
-                            ? 'bg-info-container text-on-info-container'
-                            : 'bg-light-surface-container text-light-on-surface-variant'
-                        }`}
-                      >
-                        {isUS ? 'US 1099' : 'Foreign'}
-                      </span>
+                      <div className="flex flex-col gap-1 items-start">
+                        <span
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-label text-label-sm ${
+                            isUS
+                              ? 'bg-info-container text-on-info-container'
+                              : 'bg-light-surface-container text-light-on-surface-variant'
+                          }`}
+                        >
+                          {isUS ? 'US 1099' : 'Foreign'}
+                        </span>
+                        <span
+                          className={`font-label text-label-sm ${
+                            contractor?.taxStatus === 'W-9 Missing'
+                              ? 'text-light-on-error-container'
+                              : 'text-on-success-container'
+                          }`}
+                        >
+                          {contractor?.taxStatus === 'W-9 Verified'
+                            ? 'w9_collected'
+                            : contractor?.taxStatus === 'W-8BEN Verified'
+                            ? 'w8ben_collected'
+                            : 'pending (W-9)'}
+                        </span>
+                      </div>
                     </td>
                     <td className="px-3.5 py-3.5 text-right font-mono text-mono-md text-light-on-surface tabular-nums whitespace-nowrap">
                       {formatCurrency(billable)}
@@ -329,7 +363,12 @@ export const ApprovalQueueView: React.FC = () => {
                   {selectedRequest.lines.map((line) => (
                     <tr key={line.id}>
                       <td className="px-3 py-2.5 font-body text-body-sm text-light-on-surface">
-                        {line.description}
+                        <div>{line.description}</div>
+                        {line.pricingModel && (
+                          <div className="font-mono text-label-sm text-light-on-surface-variant">
+                            {line.pricingModel} · qty {line.quantity ?? 1}
+                          </div>
+                        )}
                       </td>
                       <td className="px-3 py-2.5 font-mono text-mono-sm text-light-on-surface text-right tabular-nums whitespace-nowrap">
                         {formatCurrency(line.clientAmount)}
@@ -400,14 +439,59 @@ export const ApprovalQueueView: React.FC = () => {
               }`}
             >
               <span>{feedback.message}</span>
+              {feedback.detail && (
+                <span className="font-body text-body-sm opacity-90">{feedback.detail}</span>
+              )}
               {feedback.invoiceId && (
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('invoices')}
-                  className="self-start underline font-semibold hover:opacity-80 cursor-pointer"
-                >
-                  View {feedback.invoiceId} in Invoices &amp; Collections
-                </button>
+                <div className="flex flex-wrap items-center gap-3 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('invoices')}
+                    className="underline font-semibold hover:opacity-80 cursor-pointer"
+                  >
+                    View {feedback.invoiceId} in Invoices &amp; Collections
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      if (needsAuth) {
+                        await signInWithGoogle();
+                        return;
+                      }
+                      const res = await confirmAndSendEmail({
+                        to: selectedRequest.billingEmail,
+                        subject: `Approved Invoice ${feedback.invoiceId} — ${selectedRequest.clientName}`,
+                        body: [
+                          `Project: ${selectedRequest.id}`,
+                          `Client: ${selectedRequest.clientName}`,
+                          `Billable Total: ${formatCurrency(selectedBillable)}`,
+                          `Net Gross Margin: ${formatCurrency(selectedMargin)} (${selectedMarginPct}%)`,
+                          '',
+                          'Synced to Fina Money.',
+                        ].join('\n'),
+                        actionSummary: `Send approved invoice summary (${feedback.invoiceId}) to ${selectedRequest.billingEmail} via Gmail.`,
+                      });
+                      if (res) {
+                        setFeedback((prev) =>
+                          prev
+                            ? {
+                                ...prev,
+                                message: `${prev.message} Email dispatched via Gmail (${res.id}).`,
+                              }
+                            : prev
+                        );
+                      }
+                    }}
+                    className="inline-flex items-center gap-1 underline font-semibold hover:opacity-80 cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                      mail
+                    </span>
+                    <span>
+                      {needsAuth ? 'Connect Gmail to Email Client' : 'Email Summary via Gmail'}
+                    </span>
+                  </button>
+                </div>
               )}
             </div>
           )}
@@ -417,7 +501,7 @@ export const ApprovalQueueView: React.FC = () => {
         <div className="pt-4 border-t border-light-outline-variant flex flex-col gap-2.5">
           <button
             type="button"
-            disabled={selectedRequest.status !== 'pending_approval'}
+            disabled={selectedRequest.status !== 'pending_approval' || isSyncingApproval}
             onClick={handleApproveAndSync}
             className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change cursor-pointer"
           >
@@ -425,7 +509,9 @@ export const ApprovalQueueView: React.FC = () => {
               sync
             </span>
             <span className="font-label text-label-lg">
-              {selectedRequest.status === 'approved'
+              {isSyncingApproval
+                ? 'Generating PDF & Syncing...'
+                : selectedRequest.status === 'approved'
                 ? 'Synced to Fina Money'
                 : 'Approve & Sync to Fina'}
             </span>

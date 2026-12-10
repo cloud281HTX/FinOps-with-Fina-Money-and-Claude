@@ -1,0 +1,512 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Boot connectivity check (zero documents exposed)
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // --- Global Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isValidNonEmptyString(val, maxLen) {
+      return val is string && val.size() >= 1 && val.size() <= maxLen;
+    }
+
+    function isValidBoundedString(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isValidUserWorkspace(data, userId) {
+      return data.keys().hasAll(['ownerId', 'displayName', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'displayName', 'role', 'createdAt', 'updatedAt'])
+        && data.ownerId == userId
+        && isValidNonEmptyString(data.displayName, 120)
+        && data.role in ['Finance Ops Lead', 'Delivery Ops Lead', 'Admin']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPrivateProfile(data, userId) {
+      return data.keys().hasAll(['ownerId', 'email', 'displayName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'email', 'displayName', 'createdAt', 'updatedAt'])
+        && data.ownerId == userId
+        && isValidNonEmptyString(data.email, 254)
+        && isValidNonEmptyString(data.displayName, 120)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWorkspaceInit(data, userId) {
+      return data.keys().hasAll(['ownerId', 'seeded', 'version', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'seeded', 'version', 'createdAt'])
+        && data.ownerId == userId
+        && data.seeded is bool
+        && data.version is number
+        && data.version >= 1
+        && data.version <= 100
+        && data.createdAt is timestamp;
+    }
+
+    function isValidContractor(data, userId, contractorId) {
+      return data.keys().hasAll([
+          'ownerId', 'id', 'name', 'email', 'classification',
+          'taxStatus', 'lastVerified', 'pendingPayout', 'tinLast4', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'id', 'name', 'email', 'classification',
+          'taxStatus', 'lastVerified', 'pendingPayout', 'tinLast4', 'taxFormFileName', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && data.id == contractorId
+        && isValidNonEmptyString(data.name, 120)
+        && isValidNonEmptyString(data.email, 254)
+        && data.classification in ['US 1099', 'Foreign Contractor']
+        && data.taxStatus in ['W-9 Missing', 'W-9 Verified', 'W-8BEN Verified']
+        && isValidNonEmptyString(data.lastVerified, 40)
+        && data.pendingPayout is number
+        && data.pendingPayout >= 0
+        && data.pendingPayout <= 10000000
+        && isValidNonEmptyString(data.tinLast4, 24)
+        && (!('taxFormFileName' in data) || isValidBoundedString(data.taxFormFileName, 180))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidApprovalRequest(data, userId, requestId) {
+      return data.keys().hasAll([
+          'ownerId', 'id', 'clientName', 'billingEmail', 'requesterName',
+          'contractorId', 'completionDate', 'proofUrl', 'deliverableFileName',
+          'notes', 'status', 'finaSyncStatus', 'lines', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'id', 'clientName', 'billingEmail', 'requesterName', 'requesterEmail',
+          'contractorId', 'completionDate', 'proofUrl', 'deliverableFileName',
+          'notes', 'status', 'finaSyncStatus', 'rejectionReason', 'lines', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && data.id == requestId
+        && isValidNonEmptyString(data.clientName, 140)
+        && isValidNonEmptyString(data.billingEmail, 254)
+        && isValidNonEmptyString(data.requesterName, 120)
+        && (!('requesterEmail' in data) || isValidBoundedString(data.requesterEmail, 254))
+        && isValidId(data.contractorId)
+        && isValidNonEmptyString(data.completionDate, 32)
+        && isValidBoundedString(data.proofUrl, 500)
+        && isValidBoundedString(data.deliverableFileName, 200)
+        && isValidBoundedString(data.notes, 2000)
+        && data.status in ['pending_approval', 'approved', 'rejected']
+        && data.finaSyncStatus in ['Pending Sync', 'Synced to Fina', 'Rejected']
+        && (!('rejectionReason' in data) || isValidBoundedString(data.rejectionReason, 500))
+        && data.lines is list
+        && data.lines.size() >= 1
+        && data.lines.size() <= 20
+        && data.lines[0] is map
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSentProofMap(proof) {
+      return proof is map
+        && proof.keys().hasAll(['fileName', 'recipient', 'timestamp', 'attachment', 'verified'])
+        && proof.keys().hasOnly(['fileName', 'recipient', 'timestamp', 'attachment', 'verified'])
+        && isValidNonEmptyString(proof.fileName, 200)
+        && isValidNonEmptyString(proof.recipient, 254)
+        && isValidNonEmptyString(proof.timestamp, 60)
+        && isValidNonEmptyString(proof.attachment, 200)
+        && proof.verified is bool;
+    }
+
+    function isValidInvoice(data, userId, invoiceId) {
+      return data.keys().hasAll([
+          'ownerId', 'id', 'projectId', 'clientName', 'billingEmail',
+          'dueDate', 'amount', 'status', 'collectionStage', 'pdfFileName', 'pdfSizeKb',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'id', 'projectId', 'clientName', 'billingEmail',
+          'dueDate', 'amount', 'contractorPayoutTotal', 'status', 'collectionStage',
+          'pdfFileName', 'pdfStoragePath', 'pdfSizeKb',
+          'finaSyncStatus', 'finaErrorLog',
+          'sentProof', 'sentConfirmedAt', 'sentScreenshotPath', 'sentVerified',
+          'reminderStage', 'lastReminderSentAt',
+          'paidAt', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && data.id == invoiceId
+        && isValidId(data.projectId)
+        && isValidNonEmptyString(data.clientName, 140)
+        && isValidNonEmptyString(data.billingEmail, 254)
+        && isValidNonEmptyString(data.dueDate, 40)
+        && data.amount is number
+        && data.amount >= 0
+        && data.amount <= 10000000
+        && (!('contractorPayoutTotal' in data) || (data.contractorPayoutTotal is number && data.contractorPayoutTotal >= 0 && data.contractorPayoutTotal <= 10000000))
+        && data.status in ['awaiting', 'verified', 'paid', 'overdue']
+        && isValidNonEmptyString(data.collectionStage, 80)
+        && isValidNonEmptyString(data.pdfFileName, 180)
+        && (!('pdfStoragePath' in data) || isValidBoundedString(data.pdfStoragePath, 250))
+        && data.pdfSizeKb is number
+        && data.pdfSizeKb >= 1
+        && data.pdfSizeKb <= 50000
+        && (!('finaSyncStatus' in data) || data.finaSyncStatus in ['pending', 'synced', 'failed'])
+        && (!('finaErrorLog' in data) || isValidBoundedString(data.finaErrorLog, 1000))
+        && (!('sentProof' in data) || isValidSentProofMap(data.sentProof))
+        && (!('sentConfirmedAt' in data) || isValidBoundedString(data.sentConfirmedAt, 60))
+        && (!('sentScreenshotPath' in data) || isValidBoundedString(data.sentScreenshotPath, 250))
+        && (!('sentVerified' in data) || data.sentVerified is bool)
+        && (!('reminderStage' in data) || data.reminderStage in ['none', 'upcoming_3d', 'due_today', 'overdue_7d', 'overdue_15d'])
+        && (!('lastReminderSentAt' in data) || isValidBoundedString(data.lastReminderSentAt, 60))
+        && (!('paidAt' in data) || isValidBoundedString(data.paidAt, 40))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAuditLog(data, userId, logId) {
+      return data.keys().hasAll([
+          'ownerId', 'id', 'timestamp', 'eventId', 'entity', 'pipelineStep',
+          'glLedger', 'statusLabel', 'statusTone', 'kind', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'id', 'timestamp', 'eventId', 'entity', 'pipelineStep',
+          'glLedger', 'statusLabel', 'statusTone', 'kind', 'payloadSummary', 'createdAt'
+        ])
+        && data.ownerId == userId
+        && data.id == logId
+        && isValidNonEmptyString(data.timestamp, 40)
+        && isValidNonEmptyString(data.eventId, 140)
+        && isValidNonEmptyString(data.entity, 140)
+        && isValidNonEmptyString(data.pipelineStep, 280)
+        && isValidNonEmptyString(data.glLedger, 60)
+        && isValidNonEmptyString(data.statusLabel, 60)
+        && data.statusTone in ['success', 'info', 'warning', 'error']
+        && data.kind in ['invoice', 'claude', 'payout', 'settled']
+        && (!('payloadSummary' in data) || isValidBoundedString(data.payloadSummary, 400))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidWorkDraft(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'requestId', 'clientName', 'projectRef', 'completionDate',
+          'contractorId', 'proofUrl', 'deliverableFileName', 'deliverableFileMeta',
+          'notes', 'lines', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'requestId', 'clientName', 'projectRef', 'completionDate',
+          'contractorId', 'proofUrl', 'deliverableFileName', 'deliverableFileMeta',
+          'notes', 'lines', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && isValidBoundedString(data.requestId, 128)
+        && isValidBoundedString(data.clientName, 140)
+        && isValidBoundedString(data.projectRef, 128)
+        && isValidBoundedString(data.completionDate, 32)
+        && isValidBoundedString(data.contractorId, 128)
+        && isValidBoundedString(data.proofUrl, 500)
+        && isValidBoundedString(data.deliverableFileName, 200)
+        && isValidBoundedString(data.deliverableFileMeta, 120)
+        && isValidBoundedString(data.notes, 2000)
+        && data.lines is list
+        && data.lines.size() <= 20
+        && (data.lines.size() == 0 || data.lines[0] is map)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChatSession(data, userId) {
+      return data.keys().hasAll(['ownerId', 'title', 'model', 'rolePreset', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'model', 'rolePreset', 'createdAt', 'updatedAt'])
+        && data.ownerId == userId
+        && isValidNonEmptyString(data.title, 140)
+        && data.model in ['gemini-4-carbon', 'gemini-4-neon', 'gemini-4-hydrogen', 'gemini-3.5-flash-lite']
+        && isValidNonEmptyString(data.rolePreset, 80)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChatMessage(data, userId, sessionId) {
+      return data.keys().hasAll(['ownerId', 'sessionId', 'role', 'text', 'model', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'sessionId', 'role', 'text', 'model', 'createdAt'])
+        && data.ownerId == userId
+        && data.sessionId == sessionId
+        && data.role in ['user', 'model']
+        && isValidNonEmptyString(data.text, 12000)
+        && data.model in ['gemini-4-carbon', 'gemini-4-neon', 'gemini-4-hydrogen', 'gemini-3.5-flash-lite']
+        && data.createdAt is timestamp;
+    }
+
+    // --- User Workspace Header (No PII) ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserWorkspace(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserWorkspace(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'updatedAt']);
+
+      // --- Isolated PII Profile ---
+      match /private/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && docId == 'profile' && isOwner(userId);
+        allow create: if isValidId(userId)
+          && isValidId(docId)
+          && docId == 'profile'
+          && isOwner(userId)
+          && isValidPrivateProfile(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(docId)
+          && docId == 'profile'
+          && isOwner(userId)
+          && isValidPrivateProfile(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'updatedAt']);
+      }
+
+      // --- Workspace Initialization Marker ---
+      match /workspaceMeta/{metaId} {
+        allow get: if isValidId(userId) && isValidId(metaId) && isOwner(userId);
+        allow create: if isValidId(userId)
+          && isValidId(metaId)
+          && isOwner(userId)
+          && isValidWorkspaceInit(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(metaId)
+          && isOwner(userId)
+          && isValidWorkspaceInit(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['seeded', 'version']);
+      }
+
+      // --- Contractors ---
+      match /contractors/{contractorId} {
+        allow get: if isValidId(userId) && isValidId(contractorId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(contractorId)
+          && isOwner(userId)
+          && isValidContractor(incoming(), userId, contractorId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(contractorId)
+          && isOwner(userId)
+          && isValidContractor(incoming(), userId, contractorId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action: Verify Tax Form (W-9 / W-8BEN)
+            (incoming().diff(existing()).affectedKeys().hasOnly([
+              'taxStatus', 'lastVerified', 'tinLast4', 'taxFormFileName', 'updatedAt'
+            ]))
+            ||
+            // Action: Update Pending Payout
+            (incoming().diff(existing()).affectedKeys().hasOnly(['pendingPayout', 'updatedAt']))
+          );
+        allow delete: if isValidId(userId) && isValidId(contractorId) && isOwner(userId);
+      }
+
+      // --- Approval Requests ---
+      match /requests/{requestId} {
+        allow get: if isValidId(userId) && isValidId(requestId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(requestId)
+          && isOwner(userId)
+          && isValidApprovalRequest(incoming(), userId, requestId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/users/$(userId)/contractors/$(incoming().contractorId));
+        allow update: if isValidId(userId)
+          && isValidId(requestId)
+          && isOwner(userId)
+          && isValidApprovalRequest(incoming(), userId, requestId)
+          && !(existing().status in ['approved', 'rejected'])
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action: Approve & Sync to Fina
+            (incoming().status == 'approved'
+              && incoming().finaSyncStatus == 'Synced to Fina'
+              && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'finaSyncStatus', 'updatedAt']))
+            ||
+            // Action: Reject Request
+            (incoming().status == 'rejected'
+              && incoming().finaSyncStatus == 'Rejected'
+              && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'finaSyncStatus', 'rejectionReason', 'updatedAt']))
+          );
+        allow delete: if isValidId(userId) && isValidId(requestId) && isOwner(userId);
+      }
+
+      // --- Invoices & Collections ---
+      match /invoices/{invoiceId} {
+        allow get: if isValidId(userId) && isValidId(invoiceId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(invoiceId)
+          && isOwner(userId)
+          && isValidInvoice(incoming(), userId, invoiceId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(invoiceId)
+          && isOwner(userId)
+          && isValidInvoice(incoming(), userId, invoiceId)
+          && existing().status != 'paid'
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().projectId == existing().projectId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action: Verify Sent-Proof Gate
+            (incoming().status == 'verified'
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'billingEmail', 'status', 'collectionStage', 'sentProof',
+                'sentConfirmedAt', 'sentScreenshotPath', 'sentVerified', 'updatedAt'
+              ]))
+            ||
+            // Action: Sync / Retry Fina Money Status
+            (incoming().diff(existing()).affectedKeys().hasOnly([
+              'finaSyncStatus', 'finaErrorLog', 'updatedAt'
+            ]))
+            ||
+            // Action: Advance Automated Collection Reminder Stage (only when sentVerified == true)
+            (existing().status in ['verified', 'overdue']
+              && (('sentVerified' in existing() && existing().sentVerified == true) || ('sentProof' in existing() && existing().sentProof.verified == true))
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'reminderStage', 'lastReminderSentAt', 'collectionStage', 'status', 'updatedAt'
+              ]))
+            ||
+            // Action: Mark Settled / Paid
+            (incoming().status == 'paid'
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'status', 'collectionStage', 'paidAt', 'updatedAt'
+              ]))
+          );
+        allow delete: if isValidId(userId) && isValidId(invoiceId) && isOwner(userId);
+      }
+
+      // --- Immutable Audit Logs ---
+      match /auditLogs/{logId} {
+        allow get: if isValidId(userId) && isValidId(logId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(logId)
+          && isOwner(userId)
+          && isValidAuditLog(incoming(), userId, logId)
+          && incoming().createdAt == request.time;
+        allow delete: if isValidId(userId) && isValidId(logId) && isOwner(userId);
+      }
+
+      // --- Work Completion Drafts ---
+      match /workDrafts/{draftId} {
+        allow get: if isValidId(userId) && isValidId(draftId) && isOwner(userId);
+        allow create: if isValidId(userId)
+          && isValidId(draftId)
+          && isOwner(userId)
+          && isValidWorkDraft(incoming(), userId)
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(draftId)
+          && isOwner(userId)
+          && isValidWorkDraft(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'requestId', 'clientName', 'projectRef', 'completionDate', 'contractorId',
+            'proofUrl', 'deliverableFileName', 'deliverableFileMeta', 'notes', 'lines', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(draftId) && isOwner(userId);
+      }
+
+      // --- Gemini Chat Sessions ---
+      match /chatSessions/{sessionId} {
+        allow get: if isValidId(userId) && isValidId(sessionId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(sessionId)
+          && isOwner(userId)
+          && isValidChatSession(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(sessionId)
+          && isOwner(userId)
+          && isValidChatSession(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'model', 'rolePreset', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(sessionId) && isOwner(userId);
+
+        // --- Chat Messages Subcollection (Master Gate) ---
+        match /messages/{messageId} {
+          allow get: if isValidId(userId)
+            && isValidId(sessionId)
+            && isValidId(messageId)
+            && isOwner(userId)
+            && get(/databases/$(database)/documents/users/$(userId)/chatSessions/$(sessionId)).data.ownerId == request.auth.uid;
+          allow list: if isValidId(sessionId)
+            && isOwner(userId)
+            && resource.data.ownerId == request.auth.uid
+            && get(/databases/$(database)/documents/users/$(userId)/chatSessions/$(sessionId)).data.ownerId == request.auth.uid;
+          allow create: if isValidId(userId)
+            && isValidId(sessionId)
+            && isValidId(messageId)
+            && isOwner(userId)
+            && isValidChatMessage(incoming(), userId, sessionId)
+            && incoming().createdAt == request.time
+            && get(/databases/$(database)/documents/users/$(userId)/chatSessions/$(sessionId)).data.ownerId == request.auth.uid;
+          allow delete: if isValidId(userId)
+            && isValidId(sessionId)
+            && isValidId(messageId)
+            && isOwner(userId)
+            && get(/databases/$(database)/documents/users/$(userId)/chatSessions/$(sessionId)).data.ownerId == request.auth.uid;
+        }
+      }
+    }
+  }
+}

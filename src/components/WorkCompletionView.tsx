@@ -1,22 +1,47 @@
 import React, { useRef, useState } from 'react';
 import { CLIENTS, formatCurrency, useFinOps } from '../context/FinOpsContext';
+import { useGmail } from '../context/GmailContext';
+import type { GmailMessage } from '../lib/gmailApi';
 import type { WorkCompletionLineItem } from '../types/finops';
+import { GoogleSignInButton } from './GoogleSignInButton';
 
 export const WorkCompletionView: React.FC = () => {
   const {
+    portalRole,
+    firebaseUser,
     contractors,
+    requests,
+    invoices,
     draft,
     setDraft,
     saveWorkCompletionDraft,
     submitWorkCompletion,
+    downloadInvoicePdf,
     setActiveTab,
   } = useFinOps();
+  const { needsAuth, isLoggingIn, signInWithGoogle, fetchMessages } = useGmail();
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [toast, setToast] = useState<{
     message: string;
     submittedProjectId?: string;
   } | null>(null);
+  const [gmailLookupOpen, setGmailLookupOpen] = useState(false);
+  const [gmailLoading, setGmailLoading] = useState(false);
+  const [gmailResults, setGmailResults] = useState<GmailMessage[]>([]);
+  const [gmailError, setGmailError] = useState<string | null>(null);
+
+  const isAdmin = portalRole === 'admin';
+  const currentRequesterName = firebaseUser?.displayName || 'Elena Rostova';
+  const currentRequesterEmail = firebaseUser?.email || 'elena.rostova@finops.internal';
+
+  const visibleRequests = isAdmin
+    ? requests
+    : requests.filter(
+        (r) =>
+          (r.requesterEmail && r.requesterEmail === currentRequesterEmail) ||
+          r.requesterName === currentRequesterName
+      );
 
   const selectedClient =
     CLIENTS.find((c) => c.name === draft.clientName) || CLIENTS[0];
@@ -31,6 +56,18 @@ export const WorkCompletionView: React.FC = () => {
         ? Number(line.rate) || 0
         : (Number(line.qty) || 0) * (Number(line.rate) || 0);
     return sum + lineTotal;
+  }, 0);
+
+  const totalContractorCost = draft.lines.reduce((sum, line) => {
+    const unitCost =
+      typeof line.contractorUnitCost === 'number'
+        ? Number(line.contractorUnitCost) || 0
+        : Math.round((Number(line.rate) || 0) * 0.6 * 100) / 100;
+    const costTotal =
+      line.pricingType === 'fixed'
+        ? unitCost
+        : (Number(line.qty) || 0) * unitCost;
+    return sum + costTotal;
   }, 0);
 
   const updateLine = (
@@ -70,6 +107,7 @@ export const WorkCompletionView: React.FC = () => {
       pricingType: 'unit',
       qty: 1,
       rate: 150.0,
+      contractorUnitCost: 90.0,
     };
     setDraft((prev) => ({
       ...prev,
@@ -317,8 +355,13 @@ export const WorkCompletionView: React.FC = () => {
                 <th scope="col" className="px-4 py-3 text-light-on-surface-variant w-36 text-right">
                   <span className="font-label text-label-md">Client Rate ($)</span>
                 </th>
+                {isAdmin && (
+                  <th scope="col" className="px-4 py-3 text-light-on-surface-variant w-36 text-right">
+                    <span className="font-label text-label-md">Contractor Cost ($)</span>
+                  </th>
+                )}
                 <th scope="col" className="px-4 py-3 text-light-on-surface-variant w-36 text-right">
-                  <span className="font-label text-label-md">Line Total</span>
+                  <span className="font-label text-label-md">Billable Total</span>
                 </th>
                 <th scope="col" className="px-3 py-3 text-light-on-surface-variant w-12 text-center">
                   <span className="sr-only">Remove</span>
@@ -331,6 +374,10 @@ export const WorkCompletionView: React.FC = () => {
                   line.pricingType === 'fixed'
                     ? Number(line.rate) || 0
                     : (Number(line.qty) || 0) * (Number(line.rate) || 0);
+                const unitCost =
+                  typeof line.contractorUnitCost === 'number'
+                    ? line.contractorUnitCost
+                    : Math.round((Number(line.rate) || 0) * 0.6 * 100) / 100;
                 return (
                   <tr key={line.id}>
                     <td className="px-4 py-3">
@@ -355,8 +402,8 @@ export const WorkCompletionView: React.FC = () => {
                         }
                         className="w-full px-2.5 py-1.5 rounded border border-light-outline-variant text-body-sm text-light-on-surface focus:outline-none focus:border-light-primary focus:ring-1 focus:ring-light-primary"
                       >
-                        <option value="fixed">Fixed Price</option>
-                        <option value="unit">Per Unit</option>
+                        <option value="fixed">Fixed Price (fixed_price)</option>
+                        <option value="unit">Per Unit (per_unit)</option>
                       </select>
                     </td>
                     <td className="px-4 py-3">
@@ -391,6 +438,23 @@ export const WorkCompletionView: React.FC = () => {
                         className="w-full px-2.5 py-1.5 rounded border border-light-outline-variant font-mono text-mono-md text-light-on-surface text-right tabular-nums focus:outline-none focus:border-light-primary focus:ring-1 focus:ring-light-primary"
                       />
                     </td>
+                    {isAdmin && (
+                      <td className="px-4 py-3">
+                        <input
+                          type="number"
+                          min={0}
+                          step="0.01"
+                          aria-label="Contractor unit cost"
+                          value={unitCost}
+                          onChange={(e) =>
+                            updateLine(line.id, {
+                              contractorUnitCost: Math.max(0, Number(e.target.value) || 0),
+                            })
+                          }
+                          className="w-full px-2.5 py-1.5 rounded border border-light-outline-variant font-mono text-mono-md text-light-on-surface text-right tabular-nums focus:outline-none focus:border-light-primary focus:ring-1 focus:ring-light-primary"
+                        />
+                      </td>
+                    )}
                     <td className="px-4 py-3 text-right tabular-nums">
                       <span className="font-mono text-mono-md text-light-on-surface">
                         {formatCurrency(lineTotal)}
@@ -418,15 +482,29 @@ export const WorkCompletionView: React.FC = () => {
 
         <div className="flex flex-wrap items-center justify-between gap-4 pt-2 px-1">
           <span className="font-body text-body-sm text-light-on-surface-variant">
-            Totals update live and calculate Gross Margin during Admin Approval.
+            {isAdmin
+              ? 'Admin view: live client billable total and internal contractor payout cost.'
+              : 'Submitted work totals route to Admin Margin Approval (internal payouts hidden for Requesters).'}
           </span>
-          <div className="flex items-baseline gap-4 bg-light-surface-container-low px-5 py-3 rounded border border-light-outline-variant">
-            <span className="font-label text-label-md text-light-on-surface-variant">
-              Live Client Total
-            </span>
-            <span className="font-headline text-headline-md text-light-primary tabular-nums">
-              {formatCurrency(grandTotal)}
-            </span>
+          <div className="flex flex-wrap items-center gap-3">
+            {isAdmin && (
+              <div className="flex items-baseline gap-3 bg-light-surface-container-low px-4 py-3 rounded border border-light-outline-variant">
+                <span className="font-label text-label-md text-light-on-surface-variant">
+                  Contractor Payout
+                </span>
+                <span className="font-mono text-mono-md text-light-on-surface tabular-nums font-semibold">
+                  {formatCurrency(totalContractorCost)}
+                </span>
+              </div>
+            )}
+            <div className="flex items-baseline gap-4 bg-light-surface-container-low px-5 py-3 rounded border border-light-outline-variant">
+              <span className="font-label text-label-md text-light-on-surface-variant">
+                Live Client Total
+              </span>
+              <span className="font-headline text-headline-md text-light-primary tabular-nums">
+                {formatCurrency(grandTotal)}
+              </span>
+            </div>
           </div>
         </div>
       </article>
@@ -515,12 +593,12 @@ export const WorkCompletionView: React.FC = () => {
       </article>
 
       {/* Action Footer */}
-      <div className="flex flex-wrap items-center justify-between gap-4 pt-2 pb-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 pt-2 pb-4">
         <div className="min-h-8 flex items-center">
           {toast && (
             <div className="inline-flex flex-wrap items-center gap-3 font-label text-label-md text-on-success-container bg-success-container px-3 py-1.5 rounded">
               <span>{toast.message}</span>
-              {toast.submittedProjectId && (
+              {toast.submittedProjectId && isAdmin && (
                 <button
                   type="button"
                   onClick={() => setActiveTab('approval-queue')}
@@ -549,6 +627,117 @@ export const WorkCompletionView: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {/* Role-Scoped Submission History */}
+      <article className="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-6 flex flex-col gap-4">
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-light-outline-variant pb-3">
+          <div>
+            <h3 className="font-headline text-title-lg text-light-on-surface">
+              {isAdmin ? 'Recent Work Completion Submissions' : 'My Submitted Work Requests'}
+            </h3>
+            <p className="font-body text-body-sm text-light-on-surface-variant">
+              {isAdmin
+                ? 'All requester submissions with client billing and internal status.'
+                : `Showing submissions by ${currentRequesterName}. Approved requests unlock PDF download for manual client delivery.`}
+            </p>
+          </div>
+          <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
+            {visibleRequests.length} submission(s)
+          </span>
+        </header>
+
+        <div className="overflow-x-auto rounded border border-light-outline-variant">
+          <table className="w-full border-collapse text-left">
+            <thead className="bg-light-surface-container-low border-b border-light-outline-variant">
+              <tr>
+                <th scope="col" className="px-4 py-2.5 font-label text-label-md text-light-on-surface-variant">
+                  Project Ref
+                </th>
+                <th scope="col" className="px-4 py-2.5 font-label text-label-md text-light-on-surface-variant">
+                  Client
+                </th>
+                <th scope="col" className="px-4 py-2.5 font-label text-label-md text-light-on-surface-variant text-right">
+                  Billable Total
+                </th>
+                <th scope="col" className="px-4 py-2.5 font-label text-label-md text-light-on-surface-variant">
+                  Status
+                </th>
+                <th scope="col" className="px-4 py-2.5 font-label text-label-md text-light-on-surface-variant text-right">
+                  Invoice / Action
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-light-outline-variant/70">
+              {visibleRequests.map((req) => {
+                const billableTotal = req.lines.reduce((sum, l) => sum + l.clientAmount, 0);
+                const linkedInvoice = invoices.find((inv) => inv.projectId === req.id);
+                return (
+                  <tr key={req.id}>
+                    <td className="px-4 py-3 font-mono text-mono-sm text-light-primary font-semibold whitespace-nowrap">
+                      {req.id}
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="font-label text-label-md text-light-on-surface">
+                        {req.clientName}
+                      </div>
+                      <div className="font-body text-label-sm text-light-on-surface-variant">
+                        {req.completionDate}
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 text-right font-mono text-mono-sm text-light-on-surface tabular-nums whitespace-nowrap">
+                      {formatCurrency(billableTotal)}
+                    </td>
+                    <td className="px-4 py-3 whitespace-nowrap">
+                      <span
+                        className={`inline-flex items-center px-2.5 py-0.5 rounded-full font-label text-label-sm ${
+                          req.status === 'approved'
+                            ? 'bg-success-container text-on-success-container'
+                            : req.status === 'rejected'
+                            ? 'bg-light-error-container text-light-on-error-container'
+                            : 'bg-warning-container text-on-warning-container'
+                        }`}
+                      >
+                        {req.status}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-right whitespace-nowrap">
+                      {linkedInvoice ? (
+                        <div className="inline-flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => downloadInvoicePdf(linkedInvoice)}
+                            className="px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-sm text-light-primary hover:bg-light-surface-container-low cursor-pointer"
+                          >
+                            Download PDF
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setActiveTab('invoices')}
+                            className="px-2.5 py-1 rounded bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container cursor-pointer"
+                          >
+                            {linkedInvoice.status === 'awaiting' ? 'Confirm Sent' : 'View Invoice'}
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="font-body text-label-sm text-light-on-surface-variant">
+                          {req.status === 'rejected' ? 'Rejected' : 'Awaiting Admin Approval'}
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+              {visibleRequests.length === 0 && (
+                <tr>
+                  <td colSpan={5} className="px-4 py-8 text-center font-body text-body-sm text-light-on-surface-variant">
+                    No submissions found for your requester account.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </article>
     </main>
   );
 };

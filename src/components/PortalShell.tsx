@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { useFinOps } from '../context/FinOpsContext';
+import { useGmail } from '../context/GmailContext';
 import type { PortalTab } from '../types/finops';
+import { GoogleSignInButton } from './GoogleSignInButton';
 
 const PAGE_META: Record<
   PortalTab,
@@ -31,27 +33,67 @@ const PAGE_META: Record<
     title: 'Fina Money & Claude Pro Sync Audit Log',
     roleLabel: 'Finance Ops Lead',
   },
+  gmail: {
+    section: 'Communications',
+    title: 'Gmail Billing Mailroom',
+    roleLabel: 'Finance Ops Lead',
+  },
+  assistant: {
+    section: 'AI Intelligence',
+    title: 'FinOps Gemini Assistant',
+    roleLabel: 'Finance Ops Lead',
+  },
+  'smart-match': {
+    section: 'Semantic Discovery',
+    title: 'Smart Search & Multimodal Match',
+    roleLabel: 'Finance Ops Lead',
+  },
+  'csv-import': {
+    section: 'Data Import',
+    title: 'QuickBooks & Xero CSV Import & Mapping',
+    roleLabel: 'Finance Ops Lead',
+  },
+  'mcp-handoff': {
+    section: 'Developer Handoff',
+    title: 'Claude Code MCP Server & Debugger',
+    roleLabel: 'Finance Ops Lead',
+  },
 };
 
 export const PortalShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const {
+    portalRole,
+    setPortalRole,
     activeTab,
     setActiveTab,
+    firebaseUser,
+    dbStatus,
+    dbError,
     pendingApprovalCount,
     invoiceAttentionCount,
     missingTaxCount,
     resetDemoState,
   } = useFinOps();
+  const {
+    needsAuth,
+    isLoggingIn,
+    profile,
+    user,
+    signInWithGoogle,
+    signOutGoogle,
+  } = useGmail();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const meta = PAGE_META[activeTab];
 
-  const navItems: Array<{
+  const allNavItems: Array<{
     id: PortalTab;
     label: string;
     icon: string;
+    adminOnly?: boolean;
     badge?: number;
-    badgeVariant?: 'secondary' | 'error';
+    badgeText?: string;
+    badgeVariant?: 'secondary' | 'error' | 'success';
   }> = [
     {
       id: 'work-completion',
@@ -62,6 +104,7 @@ export const PortalShell: React.FC<{ children: React.ReactNode }> = ({ children 
       id: 'approval-queue',
       label: 'Approval Queue',
       icon: 'fact_check',
+      adminOnly: true,
       badge: pendingApprovalCount,
       badgeVariant: 'secondary',
     },
@@ -76,6 +119,7 @@ export const PortalShell: React.FC<{ children: React.ReactNode }> = ({ children 
       id: 'contractors',
       label: 'Contractor Tax & W-9',
       icon: 'badge',
+      adminOnly: true,
       badge: missingTaxCount,
       badgeVariant: missingTaxCount > 0 ? 'error' : 'secondary',
     },
@@ -83,13 +127,48 @@ export const PortalShell: React.FC<{ children: React.ReactNode }> = ({ children 
       id: 'audit-log',
       label: 'Fina Sync Audit Log',
       icon: 'sync_alt',
+      adminOnly: true,
+    },
+    {
+      id: 'gmail',
+      label: 'Gmail Mailroom',
+      icon: 'mail',
+      badgeText: needsAuth ? undefined : 'Live',
+      badgeVariant: 'success',
+    },
+    {
+      id: 'assistant',
+      label: 'Gemini Copilot',
+      icon: 'smart_toy',
+    },
+    {
+      id: 'smart-match',
+      label: 'Smart Search & Match',
+      icon: 'manage_search',
+    },
+    {
+      id: 'csv-import',
+      label: 'QB & Xero CSV Import',
+      icon: 'upload_file',
+    },
+    {
+      id: 'mcp-handoff',
+      label: 'Claude Code MCP',
+      icon: 'terminal',
     },
   ];
+
+  const navItems = allNavItems.filter(
+    (item) => portalRole === 'admin' || !item.adminOnly
+  );
 
   const handleSelectTab = (tab: PortalTab) => {
     setActiveTab(tab);
     setMobileMenuOpen(false);
   };
+
+  const activeUser = firebaseUser || user;
+  const connectedEmail = profile?.emailAddress || activeUser?.email;
 
   const sidebarContent = (
     <>
@@ -154,6 +233,11 @@ export const PortalShell: React.FC<{ children: React.ReactNode }> = ({ children 
                     {item.badge}
                   </span>
                 )}
+                {item.badgeText && (
+                  <span className="inline-flex items-center justify-center px-2 h-5 rounded-full bg-success-container text-on-success-container font-label text-label-sm shrink-0">
+                    {item.badgeText}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -161,35 +245,83 @@ export const PortalShell: React.FC<{ children: React.ReactNode }> = ({ children 
       </div>
 
       <div className="p-4 border-t border-on-nav-surface/15 flex flex-col gap-3">
+        <div className="px-2.5 py-2 rounded bg-nav-surface-active/70 flex flex-col gap-1.5">
+          <span className="font-label text-label-sm text-on-nav-surface/75">
+            Active Role View
+          </span>
+          <div className="grid grid-cols-2 gap-1 bg-nav-surface p-1 rounded border border-on-nav-surface/15">
+            <button
+              type="button"
+              onClick={() => setPortalRole('admin')}
+              className={`px-2 py-1 rounded font-label text-label-sm transition-colors cursor-pointer ${
+                portalRole === 'admin'
+                  ? 'bg-light-primary text-light-on-primary'
+                  : 'text-on-nav-surface/80 hover:text-on-nav-surface-active'
+              }`}
+            >
+              Admin
+            </button>
+            <button
+              type="button"
+              onClick={() => setPortalRole('requester')}
+              className={`px-2 py-1 rounded font-label text-label-sm transition-colors cursor-pointer ${
+                portalRole === 'requester'
+                  ? 'bg-light-primary text-light-on-primary'
+                  : 'text-on-nav-surface/80 hover:text-on-nav-surface-active'
+              }`}
+            >
+              Requester
+            </button>
+          </div>
+        </div>
         <div className="px-3 py-2.5 rounded bg-nav-surface-active/70 flex flex-col gap-1.5">
           <div className="flex items-center justify-between">
-            <span className="font-label text-label-md text-on-nav-surface/85">Fina Money API</span>
+            <span className="font-label text-label-md text-on-nav-surface/85">
+              {firebaseUser ? 'Firestore Cloud' : 'Workspace Mode'}
+            </span>
             <span className="inline-flex items-center gap-1.5 text-label-sm text-success-container">
               <span className="w-2 h-2 rounded-full bg-success-container" aria-hidden="true" />
-              <span>Synced</span>
+              <span>
+                {dbStatus === 'syncing'
+                  ? 'Syncing'
+                  : dbStatus === 'synced'
+                  ? 'Synced'
+                  : dbStatus === 'error'
+                  ? 'Error'
+                  : 'Local Preview'}
+              </span>
             </span>
           </div>
-          <div className="font-body text-label-sm text-on-nav-surface/70">Claude Pro Ledger Active</div>
+          <div className="font-body text-label-sm text-on-nav-surface/70">
+            {firebaseUser
+              ? 'Persistent Google-authenticated ledger'
+              : 'Sign in with Google to persist data'}
+          </div>
         </div>
         <div className="flex items-center justify-between gap-2 px-2 py-1">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-8 h-8 rounded-full bg-light-secondary-container text-light-on-secondary-container flex items-center justify-center font-label text-label-md shrink-0">
-              ER
+              {(activeUser?.displayName || 'ER')
+                .split(' ')
+                .map((p) => p[0])
+                .join('')
+                .slice(0, 2)
+                .toUpperCase()}
             </div>
             <div className="min-w-0">
               <div className="font-label text-label-md text-on-nav-surface-active truncate">
-                Elena Rostova
+                {activeUser?.displayName || 'Elena Rostova'}
               </div>
               <div className="font-body text-label-sm text-on-nav-surface/70 truncate">
-                {meta.roleLabel}
+                {portalRole === 'admin' ? 'Admin · Finance Ops' : 'Requester / Worker'}
               </div>
             </div>
           </div>
           <button
             type="button"
             onClick={resetDemoState}
-            title="Reset demo workspace data"
-            aria-label="Reset demo workspace data"
+            title="Reset workspace data"
+            aria-label="Reset workspace data"
             className="inline-flex items-center justify-center w-8 h-8 rounded text-on-nav-surface/65 hover:text-on-nav-surface-active hover:bg-nav-surface-active/60 transition-colors shrink-0 cursor-pointer"
           >
             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
@@ -246,15 +378,64 @@ export const PortalShell: React.FC<{ children: React.ReactNode }> = ({ children 
             </h1>
           </div>
           <div className="flex items-center gap-3 shrink-0">
-            <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-success-container text-on-success-container font-label text-label-md whitespace-nowrap">
+            {!activeUser ? (
+              <GoogleSignInButton
+                onClick={signInWithGoogle}
+                disabled={isLoggingIn}
+                label={isLoggingIn ? 'Signing in...' : 'Sign in with Google'}
+              />
+            ) : (
+              <div className="flex items-center gap-2">
+                {needsAuth ? (
+                  <button
+                    type="button"
+                    onClick={signInWithGoogle}
+                    disabled={isLoggingIn}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-sm text-light-on-surface hover:bg-light-surface-container-low cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                      mail
+                    </span>
+                    <span className="max-w-44 truncate">
+                      {connectedEmail ? `${connectedEmail} · Connect Gmail` : 'Connect Gmail'}
+                    </span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('gmail')}
+                    className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-info-container text-on-info-container font-label text-label-sm whitespace-nowrap hover:opacity-90 cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                      mail
+                    </span>
+                    <span className="max-w-44 truncate">{connectedEmail || 'Gmail Connected'}</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={signOutGoogle}
+                  className="px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-sm text-light-on-surface hover:bg-light-surface-container-low whitespace-nowrap cursor-pointer"
+                >
+                  Sign out
+                </button>
+              </div>
+            )}
+            <span className="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-success-container text-on-success-container font-label text-label-md whitespace-nowrap">
               <span className="w-2 h-2 rounded-full bg-success" aria-hidden="true" />
               <span>Fina Money Connected</span>
             </span>
-            <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums whitespace-nowrap">
+            <span className="hidden sm:inline font-mono text-mono-sm text-light-on-surface-variant tabular-nums whitespace-nowrap">
               Dec 10, 2026
             </span>
           </div>
         </header>
+
+        {dbError && (
+          <div className="mx-4 sm:mx-8 mt-4 px-4 py-2.5 rounded border border-light-error bg-light-error-container text-light-on-error-container font-body text-body-sm flex items-center justify-between gap-2">
+            <span className="truncate">Firestore sync notice: {dbError}</span>
+          </div>
+        )}
 
         {children}
       </div>
