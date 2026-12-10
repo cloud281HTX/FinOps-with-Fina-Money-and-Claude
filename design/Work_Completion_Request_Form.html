@@ -1,0 +1,603 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Work Completion Request Form — FinOps Portal</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="5cd2cf26d2623fe0===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#166534',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'info': '#1D4ED8',
+        'on-info': '#FFFFFF',
+        'info-container': '#DBEAFE',
+        'on-info-container': '#1E3A8A',
+        'nav-surface': '#0F2436',
+        'on-nav-surface': '#F1F5F9',
+        'nav-surface-active': '#1C3B57',
+        'on-nav-surface-active': '#FFFFFF',
+        'light-primary': '#001F34',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#12354E',
+        'light-on-primary-container': '#E7F2FF',
+        'light-secondary': '#42636B',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#C5E9F2',
+        'light-on-secondary-container': '#11353C',
+        'light-tertiary': '#2D1900',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFEEDE',
+        'light-on-tertiary-container': '#452B02',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FAF9FB',
+        'light-on-background': '#1A1C1E',
+        'light-surface': '#FAF9FB',
+        'light-surface-dim': '#DADADC',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F4F3F5',
+        'light-surface-container': '#EEEDF0',
+        'light-surface-container-high': '#E8E8EA',
+        'light-surface-container-highest': '#E3E2E4',
+        'light-on-surface': '#1A1C1E',
+        'light-surface-variant': '#DFE3EA',
+        'light-on-surface-variant': '#42474D',
+        'light-outline': '#73777E',
+        'light-outline-variant': '#C2C7CD',
+        'light-inverse-surface': '#2F3032',
+        'light-inverse-on-surface': '#F1F0F3',
+        'light-inverse-primary': '#AACAE9',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'dark-primary': '#AACAE9',
+        'dark-on-primary': '#0F334C',
+        'dark-primary-container': '#12354E',
+        'dark-on-primary-container': '#E7F2FF',
+        'dark-secondary': '#A9CCD5',
+        'dark-on-secondary': '#11353C',
+        'dark-secondary-container': '#2A4C53',
+        'dark-on-secondary-container': '#C5E9F2',
+        'dark-tertiary': '#EBBF89',
+        'dark-on-tertiary': '#452B02',
+        'dark-tertiary-container': '#482D04',
+        'dark-on-tertiary-container': '#FFEEDE',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#121315',
+        'dark-on-background': '#E3E2E4',
+        'dark-surface': '#121315',
+        'dark-surface-dim': '#121315',
+        'dark-surface-bright': '#38393B',
+        'dark-surface-container-lowest': '#0D0E10',
+        'dark-surface-container-low': '#1A1C1E',
+        'dark-surface-container': '#1E2022',
+        'dark-surface-container-high': '#292A2C',
+        'dark-surface-container-highest': '#333537',
+        'dark-on-surface': '#E3E2E4',
+        'dark-surface-variant': '#42474D',
+        'dark-on-surface-variant': '#C2C7CD',
+        'dark-outline': '#8C9197',
+        'dark-outline-variant': '#42474D',
+        'dark-inverse-surface': '#E3E2E4',
+        'dark-inverse-on-surface': '#2F3032',
+        'dark-inverse-primary': '#42617C',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '10px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'headline': ['"Lato"', 'sans-serif'],
+        'title': ['"Hanken Grotesk"', 'sans-serif'],
+        'body': ['"Hanken Grotesk"', 'sans-serif'],
+        'label': ['"Hanken Grotesk"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '700' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-lg': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&amp;family=Hanken+Grotesk:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-screen flex bg-light-surface">
+    <!-- Persistent Slate/Navy Navigation Rail -->
+    <aside class="w-64 shrink-0 bg-nav-surface text-on-nav-surface min-h-screen flex flex-col justify-between border-r border-light-outline-variant/20">
+      <div class="p-5 flex flex-col gap-6">
+        <div class="flex items-center gap-3 px-2 py-1">
+          <div class="w-9 h-9 rounded bg-nav-surface-active flex items-center justify-center text-on-nav-surface-active">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">account_balance</span>
+          </div>
+          <div>
+            <div class="font-headline text-title-lg text-on-nav-surface-active leading-tight">FinOps Portal</div>
+            <div class="font-body text-label-sm text-on-nav-surface/75">Fina Money · Claude Pro</div>
+          </div>
+        </div>
+
+        <nav aria-label="Primary Navigation" class="flex flex-col gap-1.5">
+          <a href="WorkCompletionRequest.html" aria-current="page" class="flex items-center justify-between gap-2 px-3 py-2.5 rounded bg-nav-surface-active text-on-nav-surface-active font-label text-label-lg transition-colors duration-state-change">
+            <span class="flex items-center gap-2.5">
+              <span class="material-symbols-outlined text-[19px]" aria-hidden="true">assignment_turned_in</span>
+              <span>Work Completion</span>
+            </span>
+          </a>
+          <a href="../admin-margin-approval/AdminMarginApprovalQueue.html" class="flex items-center justify-between gap-2 px-3 py-2.5 rounded text-on-nav-surface/85 hover:bg-nav-surface-active/60 hover:text-on-nav-surface-active font-label text-label-lg transition-colors duration-state-change">
+            <span class="flex items-center gap-2.5">
+              <span class="material-symbols-outlined text-[19px]" aria-hidden="true">fact_check</span>
+              <span>Approval Queue</span>
+            </span>
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" class="inline-flex items-center justify-center min-w-6 h-6 px-1.5 rounded-full bg-light-secondary-container text-light-on-secondary-container tabular-nums">
+              <span data-design-text-token="label-md" class="font-label text-label-md">4</span>
+            </span>
+          </a>
+          <a href="../invoices-collections-tracker/InvoicesCollectionsTracker.html" class="flex items-center justify-between gap-2 px-3 py-2.5 rounded text-on-nav-surface/85 hover:bg-nav-surface-active/60 hover:text-on-nav-surface-active font-label text-label-lg transition-colors duration-state-change">
+            <span class="flex items-center gap-2.5">
+              <span class="material-symbols-outlined text-[19px]" aria-hidden="true">receipt_long</span>
+              <span>Invoices &amp; Collections</span>
+            </span>
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" class="inline-flex items-center justify-center min-w-6 h-6 px-1.5 rounded-full bg-light-secondary-container text-light-on-secondary-container tabular-nums">
+              <span data-design-text-token="label-md" class="font-label text-label-md">3</span>
+            </span>
+          </a>
+          <a href="../contractor-tax-directory/ContractorTaxDirectory.html" class="flex items-center justify-between gap-2 px-3 py-2.5 rounded text-on-nav-surface/85 hover:bg-nav-surface-active/60 hover:text-on-nav-surface-active font-label text-label-lg transition-colors duration-state-change">
+            <span class="flex items-center gap-2.5">
+              <span class="material-symbols-outlined text-[19px]" aria-hidden="true">badge</span>
+              <span>Contractor Tax &amp; W-9</span>
+            </span>
+            <span class="inline-flex items-center justify-center min-w-6 h-6 px-1.5 rounded-full bg-light-error-container text-light-on-error-container tabular-nums font-label text-label-md">1</span>
+          </a>
+          <a href="../fina-sync-audit-log/FinaSyncAuditLog.html" class="flex items-center justify-between gap-2 px-3 py-2.5 rounded text-on-nav-surface/85 hover:bg-nav-surface-active/60 hover:text-on-nav-surface-active font-label text-label-lg transition-colors duration-state-change">
+            <span class="flex items-center gap-2.5">
+              <span class="material-symbols-outlined text-[19px]" aria-hidden="true">sync_alt</span>
+              <span>Fina Sync Audit Log</span>
+            </span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="p-4 border-t border-on-nav-surface/15 flex flex-col gap-3">
+        <div class="px-3 py-2.5 rounded bg-nav-surface-active/70 flex flex-col gap-1.5">
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-md text-on-nav-surface/85">Fina Money API</span>
+            <span class="inline-flex items-center gap-1.5 text-label-sm text-success-container">
+              <span class="w-2 h-2 rounded-full bg-success-container" aria-hidden="true"></span>
+              <span>Synced</span>
+            </span>
+          </div>
+          <div class="font-body text-label-sm text-on-nav-surface/70">Claude Pro Ledger Active</div>
+        </div>
+        <div class="flex items-center gap-2.5 px-2 py-1">
+          <div class="w-8 h-8 rounded-full bg-light-secondary-container text-light-on-secondary-container flex items-center justify-center font-label text-label-md">ER</div>
+          <div class="min-w-0">
+            <div class="font-label text-label-md text-on-nav-surface-active truncate">Elena Rostova</div>
+            <div class="font-body text-label-sm text-on-nav-surface/70 truncate">Delivery Ops Lead</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <!-- Global Top Header -->
+      <header class="h-16 bg-light-surface-container-lowest border-b border-light-outline-variant px-8 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-3">
+          <span class="font-body text-body-sm text-light-on-surface-variant">Requester View</span>
+          <span class="text-light-outline-variant" aria-hidden="true">/</span>
+          <h1 class="font-headline text-title-lg text-light-on-surface">Work Completion Request Form</h1>
+        </div>
+        <div class="flex items-center gap-3">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-success-container text-on-success-container font-label text-label-md">
+            <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+            <span>Fina Money Connected</span>
+          </span>
+          <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">Dec 10, 2026</span>
+        </div>
+      </header>
+
+      <!-- Main Form Content -->
+      <main class="flex-1 p-8 max-w-5xl w-full mx-auto flex flex-col gap-6">
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h2 class="font-headline text-headline-md text-light-on-surface">Submit Completed Work for Billing</h2>
+            <p class="font-body text-body-md text-light-on-surface-variant mt-1">
+              Log delivered client milestones, verify contractor tax compliance, and route line items to Finance for margin review.
+            </p>
+          </div>
+          <span data-component-id="badge-info" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-info-container text-on-info-container">
+            <span data-design-text-token="label-md" class="font-label text-label-md">Draft · REQ-2026-114</span>
+          </span>
+        </div>
+
+        <!-- Card 1: Engagement & Contractor Details -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-6 flex flex-col gap-5">
+          <header class="border-b border-light-outline-variant pb-3 flex items-center justify-between gap-4">
+            <div>
+              <h3 data-design-text-token="title-lg" class="font-headline text-title-lg text-light-on-surface">Engagement &amp; Contractor Details</h3>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Client billing entity, project reference, and assigned contractor tax status</p>
+            </div>
+          </header>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <label data-component-id="input-field-select" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-1.5">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Client</span>
+              <select id="clientSelect" class="w-full px-3 py-2 rounded bg-light-surface-container-lowest border border-light-outline-variant text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+                <option value="Northstar Logistics Inc.">Northstar Logistics Inc.</option>
+                <option value="Vanguard Health Partners">Vanguard Health Partners</option>
+                <option value="Meridian Cloud Systems">Meridian Cloud Systems</option>
+                <option value="Apex BioLabs">Apex BioLabs</option>
+              </select>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Billing: ap@northstarlogistics.com</span>
+            </label>
+
+            <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-1.5">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Project Reference</span>
+              <input type="text" value="PRJ-2026-048" class="w-full px-3 py-2 rounded bg-light-surface-container-lowest border border-light-outline-variant font-mono text-mono-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Synced with Fina Money project tag</span>
+            </label>
+
+            <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-1.5">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Completion Date</span>
+              <input type="date" value="2026-12-10" class="w-full px-3 py-2 rounded bg-light-surface-container-lowest border border-light-outline-variant text-body-md text-light-on-surface tabular-nums focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Date client sign-off was received</span>
+            </label>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5 pt-1 items-start">
+            <label data-component-id="input-field-select" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-1.5">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Assigned Contractor</span>
+              <select id="contractorSelect" onchange="updateContractorBadges()" class="w-full px-3 py-2 rounded bg-light-surface-container-lowest border border-light-outline-variant text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+                <option value="marcus" data-type="US 1099" data-tax="W-9 Missing" data-status="error">Marcus Vance — US 1099 (W-9 Missing)</option>
+                <option value="priya" data-type="US 1099" data-tax="W-9 Verified" data-status="success">Priya Nair — US 1099 (W-9 Verified)</option>
+                <option value="lukas" data-type="Foreign Contractor" data-tax="W-8BEN Verified" data-status="success">Lukas Weber — Foreign Contractor (W-8BEN Verified)</option>
+              </select>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Select contractor to verify payout &amp; tax form eligibility</span>
+            </label>
+
+            <div class="flex flex-col gap-1.5">
+              <span class="font-label text-label-md text-light-on-surface">Tax Classification &amp; Form Status</span>
+              <div class="px-4 py-2.5 rounded bg-light-surface-container-low border border-light-outline-variant flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span id="contractorTypeBadge" data-component-id="badge-info" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-info-container text-on-info-container">
+                    <span data-design-text-token="label-md" class="font-label text-label-md">US 1099</span>
+                  </span>
+                  <span id="contractorTaxBadge" data-component-id="badge-error" data-component-type="badge" data-component-variant="error" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-light-error-container text-light-on-error-container">
+                    <span class="material-symbols-outlined text-[14px]" aria-hidden="true">warning</span>
+                    <span data-design-text-token="label-md" class="font-label text-label-md">W-9 Missing</span>
+                  </span>
+                </div>
+                <span id="contractorTaxHint" class="font-body text-body-sm text-light-on-error-container">Admin review required before payout</span>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Card 2: Dynamic Line Items Table -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-6 flex flex-col gap-4">
+          <header class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h3 data-design-text-token="title-lg" class="font-headline text-title-lg text-light-on-surface">Billable Deliverable Line Items</h3>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Supports Fixed Price flat fees or Per Unit (Quantity × Client Unit Rate) billing</p>
+            </div>
+            <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" onclick="addLineItem()" class="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded bg-light-surface-container-lowest text-light-primary border border-light-outline-variant hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Add Deliverable Line</span>
+            </button>
+          </header>
+
+          <div data-component-id="table-standard" data-component-type="table" data-component-variant="standard" class="overflow-x-auto rounded-md border border-light-outline-variant bg-light-surface-container-lowest">
+            <table class="w-full border-collapse text-left">
+              <thead class="bg-light-surface-container-low border-b border-light-outline-variant">
+                <tr>
+                  <th scope="col" class="px-4 py-3 text-light-on-surface-variant">
+                    <span data-design-text-token="label-md" class="font-label text-label-md">Deliverable Description</span>
+                  </th>
+                  <th scope="col" class="px-4 py-3 text-light-on-surface-variant w-40">
+                    <span data-design-text-token="label-md" class="font-label text-label-md">Pricing Type</span>
+                  </th>
+                  <th scope="col" class="px-4 py-3 text-light-on-surface-variant w-24 text-right">
+                    <span data-design-text-token="label-md" class="font-label text-label-md">Qty</span>
+                  </th>
+                  <th scope="col" class="px-4 py-3 text-light-on-surface-variant w-36 text-right">
+                    <span data-design-text-token="label-md" class="font-label text-label-md">Client Rate ($)</span>
+                  </th>
+                  <th scope="col" class="px-4 py-3 text-light-on-surface-variant w-36 text-right">
+                    <span data-design-text-token="label-md" class="font-label text-label-md">Line Total</span>
+                  </th>
+                  <th scope="col" class="px-3 py-3 text-light-on-surface-variant w-12 text-center">
+                    <span class="sr-only">Remove</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody id="lineItemsBody" class="divide-y divide-light-outline-variant/70">
+                <tr>
+                  <td class="px-4 py-3">
+                    <input type="text" value="Q4 Bookkeeping &amp; Fina Money Reconciliation" class="w-full px-2.5 py-1.5 rounded border border-light-outline-variant text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+                  </td>
+                  <td class="px-4 py-3">
+                    <select onchange="handlePricingTypeChange(this)" class="w-full px-2.5 py-1.5 rounded border border-light-outline-variant text-body-sm text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+                      <option value="fixed" selected>Fixed Price</option>
+                      <option value="unit">Per Unit</option>
+                    </select>
+                  </td>
+                  <td class="px-4 py-3">
+                    <input type="number" min="1" value="1" disabled oninput="recalculateTotals()" class="qty-input w-full px-2.5 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-low text-body-md text-light-on-surface-variant text-right tabular-nums">
+                  </td>
+                  <td class="px-4 py-3">
+                    <input type="number" min="0" step="0.01" value="3800.00" oninput="recalculateTotals()" class="rate-input w-full px-2.5 py-1.5 rounded border border-light-outline-variant font-mono text-mono-md text-light-on-surface text-right tabular-nums focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+                  </td>
+                  <td class="px-4 py-3 text-right tabular-nums">
+                    <span class="line-total font-mono text-mono-md text-light-on-surface">$3,800.00</span>
+                  </td>
+                  <td class="px-3 py-3 text-center">
+                    <button type="button" onclick="removeLineItem(this)" aria-label="Remove deliverable line" class="inline-flex items-center justify-center w-8 h-8 rounded text-light-on-surface-variant hover:bg-light-error-container hover:text-light-on-error-container transition-colors duration-state-change">
+                      <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+                    </button>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="px-4 py-3">
+                    <input type="text" value="Claude Pro Automated Categorization Audit (Hours)" class="w-full px-2.5 py-1.5 rounded border border-light-outline-variant text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+                  </td>
+                  <td class="px-4 py-3">
+                    <select onchange="handlePricingTypeChange(this)" class="w-full px-2.5 py-1.5 rounded border border-light-outline-variant text-body-sm text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+                      <option value="fixed">Fixed Price</option>
+                      <option value="unit" selected>Per Unit</option>
+                    </select>
+                  </td>
+                  <td class="px-4 py-3">
+                    <input type="number" min="1" value="14" oninput="recalculateTotals()" class="qty-input w-full px-2.5 py-1.5 rounded border border-light-outline-variant font-mono text-mono-md text-light-on-surface text-right tabular-nums focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+                  </td>
+                  <td class="px-4 py-3">
+                    <input type="number" min="0" step="0.01" value="180.00" oninput="recalculateTotals()" class="rate-input w-full px-2.5 py-1.5 rounded border border-light-outline-variant font-mono text-mono-md text-light-on-surface text-right tabular-nums focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+                  </td>
+                  <td class="px-4 py-3 text-right tabular-nums">
+                    <span class="line-total font-mono text-mono-md text-light-on-surface">$2,520.00</span>
+                  </td>
+                  <td class="px-3 py-3 text-center">
+                    <button type="button" onclick="removeLineItem(this)" aria-label="Remove deliverable line" class="inline-flex items-center justify-center w-8 h-8 rounded text-light-on-surface-variant hover:bg-light-error-container hover:text-light-on-error-container transition-colors duration-state-change">
+                      <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-4 pt-2 px-1">
+            <span class="font-body text-body-sm text-light-on-surface-variant">Totals update live and calculate Gross Margin during Admin Approval.</span>
+            <div class="flex items-baseline gap-4 bg-light-surface-container-low px-5 py-3 rounded border border-light-outline-variant">
+              <span class="font-label text-label-md text-light-on-surface-variant">Live Client Total</span>
+              <span id="clientGrandTotal" class="font-headline text-headline-md text-light-primary tabular-nums">$6,320.00</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- Card 3: Proof of Work & Notes -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-6 flex flex-col gap-5">
+          <header>
+            <h3 data-design-text-token="title-lg" class="font-headline text-title-lg text-light-on-surface">Proof of Work &amp; Delivery Notes</h3>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Attach a deliverable link or file export for audit trail</p>
+          </header>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div class="flex flex-col gap-3">
+              <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="flex flex-col gap-1.5">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Proof of Work URL</span>
+                <div class="relative flex items-center">
+                  <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant absolute left-3 pointer-events-none" aria-hidden="true">link</span>
+                  <input type="url" value="https://linear.app/finops-team/issue/PRJ-048" class="w-full pl-9 pr-3 py-2 rounded bg-light-surface-container-lowest border border-light-outline-variant text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+                </div>
+              </label>
+
+              <div class="rounded-md border border-dashed border-light-outline-variant bg-light-surface-container-low p-4 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-9 h-9 rounded bg-light-secondary-container text-light-on-secondary-container flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">upload_file</span>
+                  </div>
+                  <div class="min-w-0">
+                    <div class="font-label text-label-md text-light-on-surface truncate">Q4_Reconciliation_Deliverables.zip</div>
+                    <div class="font-body text-label-sm text-light-on-surface-variant tabular-nums">4.2 MB · Uploaded Dec 10, 2026</div>
+                  </div>
+                </div>
+                <button type="button" class="px-3 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-label-md font-label text-light-on-surface hover:bg-light-surface-container-low shrink-0">Replace</button>
+              </div>
+            </div>
+
+            <label class="flex flex-col gap-1.5">
+              <span class="font-label text-label-md text-light-on-surface">Internal &amp; Billing Notes</span>
+              <textarea rows="4" class="w-full px-3 py-2 rounded bg-light-surface-container-lowest border border-light-outline-variant text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">Completed Q4 ledger reconciliation in Fina Money and ran Claude Pro categorization verification across 1,420 transactions. Client controller signed off via Slack.</textarea>
+            </label>
+          </div>
+        </article>
+
+        <!-- Action Footer -->
+        <div class="flex flex-wrap items-center justify-between gap-4 pt-2 pb-6">
+          <div id="formStatusMsg" class="font-body text-body-sm text-light-on-surface-variant"></div>
+          <div class="flex items-center gap-3">
+            <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" onclick="showToast(&#39;Draft saved locally as REQ-2026-114.&#39;)" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Save Draft</span>
+            </button>
+            <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" onclick="showToast(&#39;Submitted PRJ-2026-048 to Admin Margin &amp; Invoice Approval Queue.&#39;)" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Submit for Approval</span>
+            </button>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    function formatCurrency(val) {
+      return '$' + Number(val || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function updateContractorBadges() {
+      const sel = document.getElementById('contractorSelect');
+      const opt = sel.options[sel.selectedIndex];
+      const type = opt.getAttribute('data-type');
+      const tax = opt.getAttribute('data-tax');
+      const status = opt.getAttribute('data-status');
+
+      const typeBadge = document.getElementById('contractorTypeBadge');
+      const taxBadge = document.getElementById('contractorTaxBadge');
+      const taxHint = document.getElementById('contractorTaxHint');
+
+      typeBadge.querySelector('span').textContent = type;
+      if (type === 'US 1099') {
+        typeBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-info-container text-on-info-container';
+      } else {
+        typeBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-light-surface-container text-light-on-surface-variant';
+      }
+
+      if (status === 'error') {
+        taxBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-light-error-container text-light-on-error-container';
+        taxBadge.innerHTML = '<span class="material-symbols-outlined text-[14px]" aria-hidden="true">warning</span><span data-design-text-token="label-md" class="font-label text-label-md">' + tax + '</span>';
+        taxHint.textContent = 'Admin review required before payout';
+        taxHint.className = 'font-body text-body-sm text-light-on-error-container';
+      } else {
+        taxBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-success-container text-on-success-container';
+        taxBadge.innerHTML = '<span class="material-symbols-outlined text-[14px]" aria-hidden="true">check_circle</span><span data-design-text-token="label-md" class="font-label text-label-md">' + tax + '</span>';
+        taxHint.textContent = 'Cleared for Fina Money payout';
+        taxHint.className = 'font-body text-body-sm text-on-success-container';
+      }
+    }
+
+    function handlePricingTypeChange(selectEl) {
+      const row = selectEl.closest('tr');
+      const qtyInput = row.querySelector('.qty-input');
+      if (selectEl.value === 'fixed') {
+        qtyInput.value = 1;
+        qtyInput.disabled = true;
+        qtyInput.classList.add('bg-light-surface-container-low', 'text-light-on-surface-variant');
+      } else {
+        qtyInput.disabled = false;
+        qtyInput.classList.remove('bg-light-surface-container-low', 'text-light-on-surface-variant');
+      }
+      recalculateTotals();
+    }
+
+    function recalculateTotals() {
+      const rows = document.querySelectorAll('#lineItemsBody tr');
+      let grand = 0;
+      rows.forEach(row => {
+        const type = row.querySelector('select').value;
+        const qty = parseFloat(row.querySelector('.qty-input').value) || 0;
+        const rate = parseFloat(row.querySelector('.rate-input').value) || 0;
+        const total = type === 'fixed' ? rate : qty * rate;
+        row.querySelector('.line-total').textContent = formatCurrency(total);
+        grand += total;
+      });
+      document.getElementById('clientGrandTotal').textContent = formatCurrency(grand);
+    }
+
+    function addLineItem() {
+      const tbody = document.getElementById('lineItemsBody');
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td class="px-4 py-3">
+          <input type="text" placeholder="Enter deliverable description" class="w-full px-2.5 py-1.5 rounded border border-light-outline-variant text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+        </td>
+        <td class="px-4 py-3">
+          <select onchange="handlePricingTypeChange(this)" class="w-full px-2.5 py-1.5 rounded border border-light-outline-variant text-body-sm text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+            <option value="fixed">Fixed Price</option>
+            <option value="unit" selected>Per Unit</option>
+          </select>
+        </td>
+        <td class="px-4 py-3">
+          <input type="number" min="1" value="1" oninput="recalculateTotals()" class="qty-input w-full px-2.5 py-1.5 rounded border border-light-outline-variant font-mono text-mono-md text-light-on-surface text-right tabular-nums focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+        </td>
+        <td class="px-4 py-3">
+          <input type="number" min="0" step="0.01" value="150.00" oninput="recalculateTotals()" class="rate-input w-full px-2.5 py-1.5 rounded border border-light-outline-variant font-mono text-mono-md text-light-on-surface text-right tabular-nums focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+        </td>
+        <td class="px-4 py-3 text-right tabular-nums">
+          <span class="line-total font-mono text-mono-md text-light-on-surface">$150.00</span>
+        </td>
+        <td class="px-3 py-3 text-center">
+          <button type="button" onclick="removeLineItem(this)" aria-label="Remove deliverable line" class="inline-flex items-center justify-center w-8 h-8 rounded text-light-on-surface-variant hover:bg-light-error-container hover:text-light-on-error-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+          </button>
+        </td>
+      `;
+      tbody.appendChild(tr);
+      recalculateTotals();
+    }
+
+    function removeLineItem(btn) {
+      const tbody = document.getElementById('lineItemsBody');
+      if (tbody.children.length > 1) {
+        btn.closest('tr').remove();
+        recalculateTotals();
+      }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('formStatusMsg');
+      el.textContent = msg;
+      el.className = 'font-label text-label-md text-on-success-container bg-success-container px-3 py-1.5 rounded';
+    }
+  </script>
+
+
+</body></html>

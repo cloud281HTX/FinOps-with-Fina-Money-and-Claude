@@ -1,0 +1,6 @@
+{
+  "name": "FinOps Portal",
+  "description": "Financial operations portal for work completion billing, margin approval, sent-proof invoicing, contractor W-9 compliance, and Fina Money / Claude Pro ledger sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

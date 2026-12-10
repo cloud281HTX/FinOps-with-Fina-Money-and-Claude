@@ -1,0 +1,571 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Margin &amp; Invoice Approval Queue — FinOps Portal</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="5cd2cf26d2623fe0===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#166534',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'info': '#1D4ED8',
+        'on-info': '#FFFFFF',
+        'info-container': '#DBEAFE',
+        'on-info-container': '#1E3A8A',
+        'nav-surface': '#0F2436',
+        'on-nav-surface': '#F1F5F9',
+        'nav-surface-active': '#1C3B57',
+        'on-nav-surface-active': '#FFFFFF',
+        'light-primary': '#001F34',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#12354E',
+        'light-on-primary-container': '#E7F2FF',
+        'light-secondary': '#42636B',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#C5E9F2',
+        'light-on-secondary-container': '#11353C',
+        'light-tertiary': '#2D1900',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFEEDE',
+        'light-on-tertiary-container': '#452B02',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FAF9FB',
+        'light-on-background': '#1A1C1E',
+        'light-surface': '#FAF9FB',
+        'light-surface-dim': '#DADADC',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F4F3F5',
+        'light-surface-container': '#EEEDF0',
+        'light-surface-container-high': '#E8E8EA',
+        'light-surface-container-highest': '#E3E2E4',
+        'light-on-surface': '#1A1C1E',
+        'light-surface-variant': '#DFE3EA',
+        'light-on-surface-variant': '#42474D',
+        'light-outline': '#73777E',
+        'light-outline-variant': '#C2C7CD',
+        'light-inverse-surface': '#2F3032',
+        'light-inverse-on-surface': '#F1F0F3',
+        'light-inverse-primary': '#AACAE9',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'dark-primary': '#AACAE9',
+        'dark-on-primary': '#0F334C',
+        'dark-primary-container': '#12354E',
+        'dark-on-primary-container': '#E7F2FF',
+        'dark-secondary': '#A9CCD5',
+        'dark-on-secondary': '#11353C',
+        'dark-secondary-container': '#2A4C53',
+        'dark-on-secondary-container': '#C5E9F2',
+        'dark-tertiary': '#EBBF89',
+        'dark-on-tertiary': '#452B02',
+        'dark-tertiary-container': '#482D04',
+        'dark-on-tertiary-container': '#FFEEDE',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#121315',
+        'dark-on-background': '#E3E2E4',
+        'dark-surface': '#121315',
+        'dark-surface-dim': '#121315',
+        'dark-surface-bright': '#38393B',
+        'dark-surface-container-lowest': '#0D0E10',
+        'dark-surface-container-low': '#1A1C1E',
+        'dark-surface-container': '#1E2022',
+        'dark-surface-container-high': '#292A2C',
+        'dark-surface-container-highest': '#333537',
+        'dark-on-surface': '#E3E2E4',
+        'dark-surface-variant': '#42474D',
+        'dark-on-surface-variant': '#C2C7CD',
+        'dark-outline': '#8C9197',
+        'dark-outline-variant': '#42474D',
+        'dark-inverse-surface': '#E3E2E4',
+        'dark-inverse-on-surface': '#2F3032',
+        'dark-inverse-primary': '#42617C',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '10px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'headline': ['"Lato"', 'sans-serif'],
+        'title': ['"Hanken Grotesk"', 'sans-serif'],
+        'body': ['"Hanken Grotesk"', 'sans-serif'],
+        'label': ['"Hanken Grotesk"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '700' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-lg': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&amp;family=Hanken+Grotesk:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-screen flex bg-light-surface">
+    <!-- Persistent Slate/Navy Navigation Rail -->
+    <aside class="w-64 shrink-0 bg-nav-surface text-on-nav-surface min-h-screen flex flex-col justify-between border-r border-light-outline-variant/20">
+      <div class="p-5 flex flex-col gap-6">
+        <div class="flex items-center gap-3 px-2 py-1">
+          <div class="w-9 h-9 rounded bg-nav-surface-active flex items-center justify-center text-on-nav-surface-active">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">account_balance</span>
+          </div>
+          <div>
+            <div class="font-headline text-title-lg text-on-nav-surface-active leading-tight">FinOps Portal</div>
+            <div class="font-body text-label-sm text-on-nav-surface/75">Fina Money · Claude Pro</div>
+          </div>
+        </div>
+
+        <nav aria-label="Primary Navigation" class="flex flex-col gap-1.5">
+          <a href="../work-completion-request/WorkCompletionRequest.html" class="flex items-center justify-between gap-2 px-3 py-2.5 rounded text-on-nav-surface/85 hover:bg-nav-surface-active/60 hover:text-on-nav-surface-active font-label text-label-lg transition-colors duration-state-change">
+            <span class="flex items-center gap-2.5">
+              <span class="material-symbols-outlined text-[19px]" aria-hidden="true">assignment_turned_in</span>
+              <span>Work Completion</span>
+            </span>
+          </a>
+          <a href="AdminMarginApprovalQueue.html" aria-current="page" class="flex items-center justify-between gap-2 px-3 py-2.5 rounded bg-nav-surface-active text-on-nav-surface-active font-label text-label-lg transition-colors duration-state-change">
+            <span class="flex items-center gap-2.5">
+              <span class="material-symbols-outlined text-[19px]" aria-hidden="true">fact_check</span>
+              <span>Approval Queue</span>
+            </span>
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" class="inline-flex items-center justify-center min-w-6 h-6 px-1.5 rounded-full bg-light-secondary-container text-light-on-secondary-container tabular-nums">
+              <span data-design-text-token="label-md" class="font-label text-label-md">4</span>
+            </span>
+          </a>
+          <a href="../invoices-collections-tracker/InvoicesCollectionsTracker.html" class="flex items-center justify-between gap-2 px-3 py-2.5 rounded text-on-nav-surface/85 hover:bg-nav-surface-active/60 hover:text-on-nav-surface-active font-label text-label-lg transition-colors duration-state-change">
+            <span class="flex items-center gap-2.5">
+              <span class="material-symbols-outlined text-[19px]" aria-hidden="true">receipt_long</span>
+              <span>Invoices &amp; Collections</span>
+            </span>
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" class="inline-flex items-center justify-center min-w-6 h-6 px-1.5 rounded-full bg-light-secondary-container text-light-on-secondary-container tabular-nums">
+              <span data-design-text-token="label-md" class="font-label text-label-md">3</span>
+            </span>
+          </a>
+          <a href="../contractor-tax-directory/ContractorTaxDirectory.html" class="flex items-center justify-between gap-2 px-3 py-2.5 rounded text-on-nav-surface/85 hover:bg-nav-surface-active/60 hover:text-on-nav-surface-active font-label text-label-lg transition-colors duration-state-change">
+            <span class="flex items-center gap-2.5">
+              <span class="material-symbols-outlined text-[19px]" aria-hidden="true">badge</span>
+              <span>Contractor Tax &amp; W-9</span>
+            </span>
+            <span class="inline-flex items-center justify-center min-w-6 h-6 px-1.5 rounded-full bg-light-error-container text-light-on-error-container tabular-nums font-label text-label-md">1</span>
+          </a>
+          <a href="../fina-sync-audit-log/FinaSyncAuditLog.html" class="flex items-center justify-between gap-2 px-3 py-2.5 rounded text-on-nav-surface/85 hover:bg-nav-surface-active/60 hover:text-on-nav-surface-active font-label text-label-lg transition-colors duration-state-change">
+            <span class="flex items-center gap-2.5">
+              <span class="material-symbols-outlined text-[19px]" aria-hidden="true">sync_alt</span>
+              <span>Fina Sync Audit Log</span>
+            </span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="p-4 border-t border-on-nav-surface/15 flex flex-col gap-3">
+        <div class="px-3 py-2.5 rounded bg-nav-surface-active/70 flex flex-col gap-1.5">
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-md text-on-nav-surface/85">Fina Money API</span>
+            <span class="inline-flex items-center gap-1.5 text-label-sm text-success-container">
+              <span class="w-2 h-2 rounded-full bg-success-container" aria-hidden="true"></span>
+              <span>Synced</span>
+            </span>
+          </div>
+          <div class="font-body text-label-sm text-on-nav-surface/70">Claude Pro Ledger Active</div>
+        </div>
+        <div class="flex items-center gap-2.5 px-2 py-1">
+          <div class="w-8 h-8 rounded-full bg-light-secondary-container text-light-on-secondary-container flex items-center justify-center font-label text-label-md">ER</div>
+          <div class="min-w-0">
+            <div class="font-label text-label-md text-on-nav-surface-active truncate">Elena Rostova</div>
+            <div class="font-body text-label-sm text-on-nav-surface/70 truncate">Finance Ops Lead</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace + Side Detail Drawer -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <!-- Global Top Header -->
+      <header class="h-16 bg-light-surface-container-lowest border-b border-light-outline-variant px-8 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-3">
+          <span class="font-body text-body-sm text-light-on-surface-variant">Admin View</span>
+          <span class="text-light-outline-variant" aria-hidden="true">/</span>
+          <h1 class="font-headline text-title-lg text-light-on-surface">Admin Margin &amp; Invoice Approval Queue</h1>
+        </div>
+        <div class="flex items-center gap-3">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-success-container text-on-success-container font-label text-label-md">
+            <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+            <span>Fina Money Connected</span>
+          </span>
+          <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">Dec 10, 2026</span>
+        </div>
+      </header>
+
+      <div class="flex-1 flex min-w-0">
+        <!-- Left Queue Table Column -->
+        <main class="flex-1 min-w-0 p-6 flex flex-col gap-5">
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 class="font-headline text-headline-md text-light-on-surface">Pending Approval Requests</h2>
+              <p class="font-body text-body-sm text-light-on-surface-variant mt-0.5">
+                Review billable totals, contractor payouts, and gross margin before syncing invoices to Fina Money.
+              </p>
+            </div>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-warning-container text-on-warning-container font-label text-label-md tabular-nums">
+              <span>4 pending_approval</span>
+            </span>
+          </div>
+
+          <div data-component-id="table-interactive" data-component-type="table" data-component-variant="interactive" class="overflow-x-auto rounded-md border border-light-outline-variant bg-light-surface-container-lowest">
+            <table class="w-full border-collapse text-left">
+              <thead class="bg-light-surface-container-low border-b border-light-outline-variant">
+                <tr>
+                  <th scope="col" class="px-3.5 py-3 text-light-on-surface-variant">
+                    <span data-design-text-token="label-md" class="font-label text-label-md">Project Ref</span>
+                  </th>
+                  <th scope="col" class="px-3.5 py-3 text-light-on-surface-variant">
+                    <span data-design-text-token="label-md" class="font-label text-label-md">Client &amp; Requester</span>
+                  </th>
+                  <th scope="col" class="px-3.5 py-3 text-light-on-surface-variant">
+                    <span data-design-text-token="label-md" class="font-label text-label-md">Contractor Type</span>
+                  </th>
+                  <th scope="col" class="px-3.5 py-3 text-light-on-surface-variant text-right">
+                    <span data-design-text-token="label-md" class="font-label text-label-md">Billable</span>
+                  </th>
+                  <th scope="col" class="px-3.5 py-3 text-light-on-surface-variant text-right">
+                    <span data-design-text-token="label-md" class="font-label text-label-md">Payout</span>
+                  </th>
+                  <th scope="col" class="px-3.5 py-3 text-light-on-surface-variant text-right">
+                    <span data-design-text-token="label-md" class="font-label text-label-md">Gross Margin</span>
+                  </th>
+                  <th scope="col" class="px-3.5 py-3 text-light-on-surface-variant">
+                    <span data-design-text-token="label-md" class="font-label text-label-md">Fina Sync</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody id="queueTableBody" class="divide-y divide-light-outline-variant/70">
+                <tr data-id="PRJ-2026-048" aria-selected="true" onclick="selectRequest(&#39;PRJ-2026-048&#39;, this)" class="bg-light-secondary-container/35 cursor-pointer transition-colors duration-state-change">
+                  <td class="px-3.5 py-3.5 font-mono text-mono-md text-light-primary font-semibold">PRJ-2026-048</td>
+                  <td class="px-3.5 py-3.5">
+                    <div class="font-label text-label-md text-light-on-surface">Northstar Logistics Inc.</div>
+                    <div class="font-body text-body-sm text-light-on-surface-variant">Req: Elena Rostova</div>
+                  </td>
+                  <td class="px-3.5 py-3.5">
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-info-container text-on-info-container font-label text-label-sm">US 1099</span>
+                  </td>
+                  <td class="px-3.5 py-3.5 text-right font-mono text-mono-md text-light-on-surface tabular-nums">$6,320.00</td>
+                  <td class="px-3.5 py-3.5 text-right font-mono text-mono-md text-light-on-surface-variant tabular-nums">$3,870.00</td>
+                  <td class="px-3.5 py-3.5 text-right font-mono text-mono-md text-on-success-container tabular-nums">$2,450.00 (38.8%)</td>
+                  <td class="px-3.5 py-3.5">
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">Pending Sync</span>
+                  </td>
+                </tr>
+
+                <tr data-id="PRJ-2026-049" onclick="selectRequest(&#39;PRJ-2026-049&#39;, this)" class="hover:bg-light-surface-container-low/70 cursor-pointer transition-colors duration-state-change">
+                  <td class="px-3.5 py-3.5 font-mono text-mono-md text-light-primary font-semibold">PRJ-2026-049</td>
+                  <td class="px-3.5 py-3.5">
+                    <div class="font-label text-label-md text-light-on-surface">Vanguard Health Partners</div>
+                    <div class="font-body text-body-sm text-light-on-surface-variant">Req: Daniel Cho</div>
+                  </td>
+                  <td class="px-3.5 py-3.5">
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-light-surface-container text-light-on-surface-variant font-label text-label-sm">Foreign</span>
+                  </td>
+                  <td class="px-3.5 py-3.5 text-right font-mono text-mono-md text-light-on-surface tabular-nums">$8,400.00</td>
+                  <td class="px-3.5 py-3.5 text-right font-mono text-mono-md text-light-on-surface-variant tabular-nums">$4,620.00</td>
+                  <td class="px-3.5 py-3.5 text-right font-mono text-mono-md text-on-success-container tabular-nums">$3,780.00 (45.0%)</td>
+                  <td class="px-3.5 py-3.5">
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">Pending Sync</span>
+                  </td>
+                </tr>
+
+                <tr data-id="PRJ-2026-051" onclick="selectRequest(&#39;PRJ-2026-051&#39;, this)" class="hover:bg-light-surface-container-low/70 cursor-pointer transition-colors duration-state-change">
+                  <td class="px-3.5 py-3.5 font-mono text-mono-md text-light-primary font-semibold">PRJ-2026-051</td>
+                  <td class="px-3.5 py-3.5">
+                    <div class="font-label text-label-md text-light-on-surface">Meridian Cloud Systems</div>
+                    <div class="font-body text-body-sm text-light-on-surface-variant">Req: Maya Lin</div>
+                  </td>
+                  <td class="px-3.5 py-3.5">
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-info-container text-on-info-container font-label text-label-sm">US 1099</span>
+                  </td>
+                  <td class="px-3.5 py-3.5 text-right font-mono text-mono-md text-light-on-surface tabular-nums">$4,950.00</td>
+                  <td class="px-3.5 py-3.5 text-right font-mono text-mono-md text-light-on-surface-variant tabular-nums">$3,100.00</td>
+                  <td class="px-3.5 py-3.5 text-right font-mono text-mono-md text-on-success-container tabular-nums">$1,850.00 (37.4%)</td>
+                  <td class="px-3.5 py-3.5">
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">Pending Sync</span>
+                  </td>
+                </tr>
+
+                <tr data-id="PRJ-2026-052" onclick="selectRequest(&#39;PRJ-2026-052&#39;, this)" class="hover:bg-light-surface-container-low/70 cursor-pointer transition-colors duration-state-change">
+                  <td class="px-3.5 py-3.5 font-mono text-mono-md text-light-primary font-semibold">PRJ-2026-052</td>
+                  <td class="px-3.5 py-3.5">
+                    <div class="font-label text-label-md text-light-on-surface">Apex BioLabs</div>
+                    <div class="font-body text-body-sm text-light-on-surface-variant">Req: Elena Rostova</div>
+                  </td>
+                  <td class="px-3.5 py-3.5">
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-light-surface-container text-light-on-surface-variant font-label text-label-sm">Foreign</span>
+                  </td>
+                  <td class="px-3.5 py-3.5 text-right font-mono text-mono-md text-light-on-surface tabular-nums">$5,200.00</td>
+                  <td class="px-3.5 py-3.5 text-right font-mono text-mono-md text-light-on-surface-variant tabular-nums">$2,860.00</td>
+                  <td class="px-3.5 py-3.5 text-right font-mono text-mono-md text-on-success-container tabular-nums">$2,340.00 (45.0%)</td>
+                  <td class="px-3.5 py-3.5">
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">Pending Sync</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </main>
+
+        <!-- Right Side Detail Drawer -->
+        <aside aria-label="Approval Detail Drawer" class="w-[440px] shrink-0 bg-light-surface-container-lowest border-l border-light-outline-variant p-6 flex flex-col justify-between gap-6">
+          <div class="flex flex-col gap-5">
+            <div class="flex items-start justify-between gap-3 border-b border-light-outline-variant pb-4">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span id="drawerRef" class="font-mono text-mono-md text-light-primary font-semibold">PRJ-2026-048</span>
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">pending_approval</span>
+                </div>
+                <h3 id="drawerClient" class="font-headline text-headline-sm text-light-on-surface mt-1">Northstar Logistics Inc.</h3>
+                <p id="drawerMeta" class="font-body text-body-sm text-light-on-surface-variant">Contractor: Marcus Vance (US 1099) · Req: Elena Rostova</p>
+              </div>
+            </div>
+
+            <!-- Tax Form Warning Indicator (shown for US 1099 missing W-9) -->
+            <div id="taxWarningBanner" class="rounded-md bg-light-error-container border border-light-error/30 p-3.5 flex items-start gap-3">
+              <span class="material-symbols-outlined text-[20px] text-light-on-error-container shrink-0 mt-0.5" aria-hidden="true">warning</span>
+              <div>
+                <div class="font-label text-label-md text-light-on-error-container">Tax Compliance Hold: Missing W-9</div>
+                <p class="font-body text-body-sm text-light-on-error-container mt-0.5">
+                  Marcus Vance (US 1099) does not have a signed W-9 on file. Payout disbursement in Fina Money will be held until W-9 is uploaded.
+                </p>
+              </div>
+            </div>
+
+            <!-- Line-by-Line Client Rate vs. Contractor Cost -->
+            <div class="flex flex-col gap-2.5">
+              <h4 class="font-label text-label-md text-light-on-surface">Line-by-Line Margin Breakdown</h4>
+              <div class="rounded-md border border-light-outline-variant overflow-hidden">
+                <table class="w-full border-collapse text-left">
+                  <thead class="bg-light-surface-container-low border-b border-light-outline-variant">
+                    <tr>
+                      <th scope="col" class="px-3 py-2 font-label text-label-sm text-light-on-surface-variant">Line Item</th>
+                      <th scope="col" class="px-3 py-2 font-label text-label-sm text-light-on-surface-variant text-right">Client</th>
+                      <th scope="col" class="px-3 py-2 font-label text-label-sm text-light-on-surface-variant text-right">Cost</th>
+                    </tr>
+                  </thead>
+                  <tbody id="drawerLinesBody" class="divide-y divide-light-outline-variant/70">
+                    <tr>
+                      <td class="px-3 py-2.5 font-body text-body-sm text-light-on-surface">Q4 Bookkeeping Reconciliation</td>
+                      <td class="px-3 py-2.5 font-mono text-mono-sm text-light-on-surface text-right tabular-nums">$3,800.00</td>
+                      <td class="px-3 py-2.5 font-mono text-mono-sm text-light-on-surface-variant text-right tabular-nums">$2,400.00</td>
+                    </tr>
+                    <tr>
+                      <td class="px-3 py-2.5 font-body text-body-sm text-light-on-surface">Claude Pro Categorization Audit (14h)</td>
+                      <td class="px-3 py-2.5 font-mono text-mono-sm text-light-on-surface text-right tabular-nums">$2,520.00</td>
+                      <td class="px-3 py-2.5 font-mono text-mono-sm text-light-on-surface-variant text-right tabular-nums">$1,470.00</td>
+                    </tr>
+                  </tbody>
+                  <tfoot class="bg-light-surface-container-low border-t border-light-outline-variant">
+                    <tr>
+                      <td class="px-3 py-2.5 font-label text-label-md text-light-on-surface">Gross Margin</td>
+                      <td id="drawerTotalBillable" class="px-3 py-2.5 font-mono text-mono-sm text-light-on-surface text-right tabular-nums font-semibold">$6,320.00</td>
+                      <td id="drawerTotalCost" class="px-3 py-2.5 font-mono text-mono-sm text-light-on-surface-variant text-right tabular-nums">$3,870.00</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+              <div class="flex items-center justify-between px-3 py-2 rounded bg-success-container text-on-success-container">
+                <span class="font-label text-label-md">Net Gross Margin</span>
+                <span id="drawerMarginBadge" class="font-mono text-mono-md font-semibold tabular-nums">$2,450.00 (38.8%)</span>
+              </div>
+            </div>
+
+            <!-- Inline Reject Reason Box (hidden by default) -->
+            <div id="rejectReasonBox" class="hidden flex-col gap-2 p-3 rounded bg-light-surface-container-low border border-light-outline-variant">
+              <label class="font-label text-label-md text-light-on-surface" for="rejectInput">Rejection Reason</label>
+              <textarea id="rejectInput" rows="2" placeholder="Specify missing proof of work or rate discrepancy..." class="w-full px-2.5 py-1.5 rounded border border-light-outline-variant text-body-sm text-light-on-surface"></textarea>
+            </div>
+
+            <div id="drawerFeedback" class="hidden rounded p-3 font-label text-label-md"></div>
+          </div>
+
+          <!-- Drawer Actions -->
+          <div class="pt-4 border-t border-light-outline-variant flex flex-col gap-2.5">
+            <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" onclick="approveAndSync()" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">sync</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Approve &amp; Sync to Fina</span>
+            </button>
+            <p class="font-body text-label-sm text-light-on-surface-variant text-center">
+              Generates PDF, pushes invoice to Fina Money, and emails PDF to requester.
+            </p>
+            <button data-component-id="button-destructive" data-component-type="button" data-component-variant="destructive" type="button" onclick="toggleReject()" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded bg-light-error-container text-light-on-error-container border border-light-error/30 hover:bg-light-error hover:text-light-on-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-error transition-colors duration-state-change">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Reject with Reason</span>
+            </button>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const requestData = {
+      'PRJ-2026-048': {
+        client: 'Northstar Logistics Inc.',
+        meta: 'Contractor: Marcus Vance (US 1099) · Req: Elena Rostova',
+        missingW9: true,
+        billable: '$6,320.00',
+        cost: '$3,870.00',
+        margin: '$2,450.00 (38.8%)',
+        lines: [
+          ['Q4 Bookkeeping Reconciliation', '$3,800.00', '$2,400.00'],
+          ['Claude Pro Categorization Audit (14h)', '$2,520.00', '$1,470.00']
+        ]
+      },
+      'PRJ-2026-049': {
+        client: 'Vanguard Health Partners',
+        meta: 'Contractor: Lukas Weber (Foreign Contractor) · Req: Daniel Cho',
+        missingW9: false,
+        billable: '$8,400.00',
+        cost: '$4,620.00',
+        margin: '$3,780.00 (45.0%)',
+        lines: [
+          ['Monthly Close & AP Automation Setup', '$5,400.00', '$2,970.00'],
+          ['Fina Money Chart of Accounts Mapping', '$3,000.00', '$1,650.00']
+        ]
+      },
+      'PRJ-2026-051': {
+        client: 'Meridian Cloud Systems',
+        meta: 'Contractor: Priya Nair (US 1099 · W-9 Verified) · Req: Maya Lin',
+        missingW9: false,
+        billable: '$4,950.00',
+        cost: '$3,100.00',
+        margin: '$1,850.00 (37.4%)',
+        lines: [
+          ['SaaS Revenue Recognition Schedule', '$4,950.00', '$3,100.00']
+        ]
+      },
+      'PRJ-2026-052': {
+        client: 'Apex BioLabs',
+        meta: 'Contractor: Lukas Weber (Foreign Contractor) · Req: Elena Rostova',
+        missingW9: false,
+        billable: '$5,200.00',
+        cost: '$2,860.00',
+        margin: '$2,340.00 (45.0%)',
+        lines: [
+          ['Grant Expense Audit & Reporting', '$5,200.00', '$2,860.00']
+        ]
+      }
+    };
+
+    function selectRequest(id, rowEl) {
+      document.querySelectorAll('#queueTableBody tr').forEach(r => {
+        r.removeAttribute('aria-selected');
+        r.className = 'hover:bg-light-surface-container-low/70 cursor-pointer transition-colors duration-state-change';
+      });
+      rowEl.setAttribute('aria-selected', 'true');
+      rowEl.className = 'bg-light-secondary-container/35 cursor-pointer transition-colors duration-state-change';
+
+      const d = requestData[id];
+      document.getElementById('drawerRef').textContent = id;
+      document.getElementById('drawerClient').textContent = d.client;
+      document.getElementById('drawerMeta').textContent = d.meta;
+      document.getElementById('drawerTotalBillable').textContent = d.billable;
+      document.getElementById('drawerTotalCost').textContent = d.cost;
+      document.getElementById('drawerMarginBadge').textContent = d.margin;
+
+      const warn = document.getElementById('taxWarningBanner');
+      warn.classList.toggle('hidden', !d.missingW9);
+
+      const tbody = document.getElementById('drawerLinesBody');
+      tbody.innerHTML = d.lines.map(l => `
+        <tr>
+          <td class="px-3 py-2.5 font-body text-body-sm text-light-on-surface">${l[0]}</td>
+          <td class="px-3 py-2.5 font-mono text-mono-sm text-light-on-surface text-right tabular-nums">${l[1]}</td>
+          <td class="px-3 py-2.5 font-mono text-mono-sm text-light-on-surface-variant text-right tabular-nums">${l[2]}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('drawerFeedback').classList.add('hidden');
+      document.getElementById('rejectReasonBox').classList.add('hidden');
+    }
+
+    function approveAndSync() {
+      const ref = document.getElementById('drawerRef').textContent;
+      const fb = document.getElementById('drawerFeedback');
+      fb.className = 'rounded p-3 font-label text-label-md bg-success-container text-on-success-container';
+      fb.textContent = `Approved ${ref}: PDF generated, pushed to Fina Money, and emailed to requester.`;
+      fb.classList.remove('hidden');
+    }
+
+    function toggleReject() {
+      const box = document.getElementById('rejectReasonBox');
+      if (box.classList.contains('hidden')) {
+        box.classList.remove('hidden');
+        box.classList.add('flex');
+      } else {
+        const ref = document.getElementById('drawerRef').textContent;
+        const fb = document.getElementById('drawerFeedback');
+        fb.className = 'rounded p-3 font-label text-label-md bg-light-error-container text-light-on-error-container';
+        fb.textContent = `Rejected ${ref} and notified requester with feedback.`;
+        fb.classList.remove('hidden');
+      }
+    }
+  </script>
+
+
+</body></html>
